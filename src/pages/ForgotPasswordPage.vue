@@ -1,11 +1,14 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { buildCustomerIdentifierPayload, forgotCustomerPassword, resetCustomerPassword, verifyCustomerPasswordCode } from '../services/customerApi'
 import { tenantState } from '../stores/tenantStore'
+import { formatCpfCnpj, formatPhone, onlyDigits } from '../utils/documentFormatters'
 
 const form = reactive({
   identificador: '',
+  tipo: 'telefone',
+  canal: 'whatsapp',
   codigo: '',
   nova_senha: '',
   confirmar_senha: '',
@@ -15,10 +18,32 @@ const step = ref('request')
 const message = ref('')
 const error = ref('')
 
+const identifierTypes = [
+  { value: 'telefone', label: 'Telefone', placeholder: '(92) 99999-9999', inputmode: 'tel', type: 'text' },
+  { value: 'cpf', label: 'CPF/CNPJ', placeholder: '000.000.000-00', inputmode: 'numeric', type: 'text' },
+  { value: 'email', label: 'Email', placeholder: 'seu@email.com', inputmode: 'email', type: 'email' },
+]
+const currentIdentifierType = computed(() => identifierTypes.find((item) => item.value === form.tipo))
+// Telefone e CPF/CNPJ sao enviados so com digitos (como no cadastro); email vai como digitado.
+const identificadorEnvio = computed(() => (form.tipo === 'email' ? form.identificador.trim() : onlyDigits(form.identificador)))
+
+function applyIdentifierMask() {
+  if (form.tipo === 'telefone') {
+    form.identificador = formatPhone(form.identificador)
+  } else if (form.tipo === 'cpf') {
+    form.identificador = formatCpfCnpj(form.identificador)
+  }
+}
+
+function changeIdentifierType(tipo) {
+  form.tipo = tipo
+  form.identificador = ''
+}
+
 const stepCopy = {
   request: {
     title: 'Recuperar senha',
-    description: 'Informe o email, telefone ou CPF/CNPJ cadastrado para receber o codigo.',
+    description: 'Informe seu cadastro e escolha como quer receber o codigo de recuperacao.',
     button: 'Enviar codigo',
   },
   code: {
@@ -46,7 +71,8 @@ async function submitForgotPassword() {
   try {
     const response = await forgotCustomerPassword({
       clientUid: tenantState.clientUid,
-      identificador: form.identificador,
+      identificador: identificadorEnvio.value,
+      canal: form.canal,
     })
     if (response.email_enviado || response.whatsapp_enviado) {
       step.value = 'code'
@@ -58,7 +84,9 @@ async function submitForgotPassword() {
         message.value = 'Enviamos um codigo de 6 digitos para o email cadastrado.'
       }
     } else {
-      error.value = 'Nao foi possivel enviar o codigo. Verifique se o cadastro possui email ou telefone, ou tente outro identificador.'
+      error.value = form.canal === 'whatsapp'
+        ? 'Nao foi possivel enviar o codigo por WhatsApp. Verifique se o cadastro possui telefone ou escolha receber por email.'
+        : 'Nao foi possivel enviar o codigo por email. Verifique se o cadastro possui email ou escolha receber por WhatsApp.'
     }
   } catch (err) {
     error.value = err.message
@@ -75,7 +103,7 @@ async function submitCode() {
   try {
     await verifyCustomerPasswordCode({
       clientUid: tenantState.clientUid,
-      identificador: form.identificador,
+      identificador: identificadorEnvio.value,
       codigo: form.codigo,
     })
     step.value = 'password'
@@ -100,7 +128,7 @@ async function submitResetPassword() {
   try {
     const response = await resetCustomerPassword({
       client_uid: tenantState.clientUid,
-      ...buildCustomerIdentifierPayload(form.identificador),
+      ...buildCustomerIdentifierPayload(identificadorEnvio.value),
       codigo: form.codigo,
       nova_senha: form.nova_senha,
     })
@@ -149,10 +177,47 @@ function handleSubmit() {
       <h1 class="text-2xl font-black text-sky-950">{{ stepCopy[step].title }}</h1>
       <p class="mt-2 text-sm font-semibold text-slate-500">{{ stepCopy[step].description }}</p>
 
-      <label v-if="step === 'request'" class="mt-6 grid gap-1 text-sm font-bold text-slate-600">
-        Email, telefone ou CPF/CNPJ
-        <input v-model="form.identificador" required type="text" class="h-12 rounded border border-slate-300 px-3 outline-sky-500" placeholder="seu@email.com ou (99) 99999-9999" />
-      </label>
+      <div v-if="step === 'request'" class="mt-6 grid gap-3">
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            v-for="item in identifierTypes"
+            :key="item.value"
+            type="button"
+            class="h-10 rounded border text-xs font-black"
+            :class="form.tipo === item.value ? 'border-[var(--brand-primary)] bg-sky-50 text-sky-950' : 'border-slate-300 text-slate-500'"
+            @click="changeIdentifierType(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+        <label class="grid gap-1 text-sm font-bold text-slate-600">
+          {{ currentIdentifierType.label }} cadastrado
+          <input
+            v-model="form.identificador"
+            required
+            :type="currentIdentifierType.type"
+            :inputmode="currentIdentifierType.inputmode"
+            class="h-12 rounded border border-slate-300 px-3 outline-sky-500"
+            :placeholder="currentIdentifierType.placeholder"
+            @input="applyIdentifierMask"
+          />
+        </label>
+      </div>
+
+      <fieldset v-if="step === 'request'" class="mt-4 grid gap-2">
+        <legend class="text-sm font-bold text-slate-600">Receber codigo por</legend>
+        <div class="grid grid-cols-2 gap-3">
+          <label
+            v-for="option in [{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'Email' }]"
+            :key="option.value"
+            class="flex h-12 cursor-pointer items-center justify-center rounded border text-sm font-black"
+            :class="form.canal === option.value ? 'border-[var(--brand-primary)] bg-sky-50 text-sky-950' : 'border-slate-300 text-slate-500'"
+          >
+            <input v-model="form.canal" class="sr-only" type="radio" name="canal" :value="option.value" />
+            {{ option.label }}
+          </label>
+        </div>
+      </fieldset>
 
       <div v-if="step === 'code'" class="mt-6 grid gap-4">
         <label class="grid gap-1 text-sm font-bold text-slate-600">

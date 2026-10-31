@@ -104,10 +104,27 @@ const cardExpiryPreview = computed(() => {
   return `${month}/${year}`
 })
 
+const paymentMethodOptions = {
+  PIX: { value: 'PIX', label: 'PIX', icon: QrCode },
+  CREDIT_CARD: { value: 'CREDIT_CARD', label: 'Cartao', icon: CreditCard },
+}
+
+const allowedPaymentMethods = computed(() => {
+  const configured = Array.isArray(tenantState.client.formas_pagamento) ? tenantState.client.formas_pagamento : []
+  const valid = configured.filter((method) => paymentMethodOptions[method])
+  return (valid.length ? valid : ['PIX', 'CREDIT_CARD']).map((method) => paymentMethodOptions[method])
+})
+
 const reservation = reactive({
   suiteId: '',
-  paymentMethod: 'PIX',
+  paymentMethod: allowedPaymentMethods.value[0].value,
   adicionais: {},
+})
+
+watch(allowedPaymentMethods, (methods) => {
+  if (!methods.some((method) => method.value === reservation.paymentMethod)) {
+    reservation.paymentMethod = methods[0].value
+  }
 })
 
 const selectedAdicionais = computed(() =>
@@ -1076,18 +1093,21 @@ async function submitReservation() {
         <form v-if="currentStep === 3" class="rounded-lg bg-white p-5 shadow" @submit.prevent="submitReservation">
           <fieldset>
             <legend class="mb-3 text-lg font-black text-sky-950">Pagamento</legend>
-            <div class="grid gap-2 sm:grid-cols-2">
-              <label class="flex cursor-pointer items-center justify-center gap-2 rounded border p-3 text-sm font-black" :class="reservation.paymentMethod === 'PIX' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-500'">
-                <input v-model="reservation.paymentMethod" class="sr-only" type="radio" value="PIX" />
-                <QrCode class="size-4" />
-                PIX
-              </label>
-              <label class="flex cursor-pointer items-center justify-center gap-2 rounded border p-3 text-sm font-black" :class="reservation.paymentMethod === 'CREDIT_CARD' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-500'">
-                <input v-model="reservation.paymentMethod" class="sr-only" type="radio" value="CREDIT_CARD" />
-                <CreditCard class="size-4" />
-                Cartao
+            <div class="grid gap-2" :class="allowedPaymentMethods.length > 1 ? 'sm:grid-cols-2' : ''">
+              <label
+                v-for="method in allowedPaymentMethods"
+                :key="method.value"
+                class="flex cursor-pointer items-center justify-center gap-2 rounded border p-3 text-sm font-black"
+                :class="reservation.paymentMethod === method.value ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-500'"
+              >
+                <input v-model="reservation.paymentMethod" class="sr-only" type="radio" :value="method.value" />
+                <component :is="method.icon" class="size-4" />
+                {{ method.label }}
               </label>
             </div>
+            <p v-if="allowedPaymentMethods.length === 1" class="mt-2 text-xs font-semibold text-slate-500">
+              Este site aceita somente pagamento via {{ allowedPaymentMethods[0].label }}.
+            </p>
           </fieldset>
 
           <section v-if="reservation.paymentMethod === 'CREDIT_CARD'" class="mt-5 rounded-lg border border-slate-200 bg-white p-5">

@@ -102,11 +102,12 @@ export function buildCustomerIdentifierPayload(identificador) {
   }
 }
 
-export async function forgotCustomerPassword({ clientUid, identificador }) {
+export async function forgotCustomerPassword({ clientUid, identificador, canal }) {
   return apiRequest('/api/customer/password/forgot/', {
     method: 'POST',
     body: JSON.stringify({
       client_uid: clientUid,
+      ...(canal ? { canal } : {}),
       ...buildCustomerIdentifierPayload(identificador),
     }),
   })

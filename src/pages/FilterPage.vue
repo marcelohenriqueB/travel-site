@@ -29,16 +29,7 @@ const apiSummary = ref(null)
 const loadingBoats = ref(false)
 const loadingRoutes = ref(true)
 const routesError = ref('')
-const selectedPriceRanges = ref([])
 let searchChangeTimer = null
-
-const priceRanges = [
-  { label: 'R$ 0 - R$ 100', min: 0, max: 100 },
-  { label: 'R$ 100 - R$ 200', min: 100, max: 200 },
-  { label: 'R$ 200 - R$ 300', min: 200, max: 300 },
-  { label: 'R$ 300 - R$ 400', min: 300, max: 400 },
-  { label: 'R$ 400 - R$ 500', min: 400, max: 500 },
-]
 
 const visibleTickets = computed(() => {
   const source = routeResults.value ?? []
@@ -46,12 +37,7 @@ const visibleTickets = computed(() => {
   return source.filter((ticket) => {
     const originMatches = !tripSearch.origin || ticket.origin === tripSearch.origin
     const destinationMatches = !tripSearch.destination || ticket.destination === tripSearch.destination
-    const priceMatches = !selectedPriceRanges.value.length || selectedPriceRanges.value.some((rangeLabel) => {
-      const range = priceRanges.find((item) => item.label === rangeLabel)
-      return range && Number(ticket.value || 0) >= range.min && Number(ticket.value || 0) <= range.max
-    })
-
-    return originMatches && destinationMatches && priceMatches
+    return originMatches && destinationMatches
   })
 })
 
@@ -333,18 +319,6 @@ async function fetchRoutes() {
               {{ boat.nome }}
             </label>
             <p v-if="loadingBoats" class="text-sm font-bold text-slate-400">Carregando...</p>
-          </div>
-        </div>
-
-        <div class="mt-6 overflow-hidden rounded-lg border border-slate-100 bg-white shadow-lg shadow-slate-200/70">
-          <div class="bg-[var(--brand-secondary)] px-4 py-3 text-center text-base font-black text-white">
-            Preço
-          </div>
-          <div class="grid gap-3 p-4 text-base font-semibold text-slate-800">
-            <label v-for="range in priceRanges" :key="range.label" class="flex items-center gap-2">
-              <input v-model="selectedPriceRanges" :value="range.label" type="checkbox" />
-              {{ range.label }}
-            </label>
           </div>
         </div>
       </aside>

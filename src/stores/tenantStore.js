@@ -19,6 +19,8 @@ const fallbackTenant = {
   site_avisos_previos: '',
   site_termos_uso: '',
   site_politica_privacidade: '',
+  site_formas_pagamento: 'AMBOS',
+  formas_pagamento: ['PIX', 'CREDIT_CARD'],
   cor_primaria: '#0ea5e9',
   cor_secundaria: '#082f49',
   cor_fundo: '#f7fbff',
