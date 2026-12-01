@@ -27,6 +27,7 @@ const fallbackTenant = {
   cor_fundo: '#f7fbff',
   cor_texto: '#12324a',
   informativo: '',
+  operador: null,
 }
 
 export const tenantState = reactive({
