@@ -896,7 +896,7 @@ async function submitReservation() {
                   <input v-model="reservation.suiteId" class="sr-only" type="radio" value="" />
                   <span class="flex items-start justify-between gap-3">
                     <span>
-                      <span class="block text-base font-black text-sky-950">Sem suite</span>
+                      <span class="block text-base font-black text-sky-950">Passagem - Rede</span>
                       <span class="mt-1 block text-xs font-semibold text-slate-500">Reserva somente com passagem.</span>
                     </span>
                     <span

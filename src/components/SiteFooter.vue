@@ -7,6 +7,14 @@ import { tenantState } from '../stores/tenantStore'
 const tenantName = computed(() => tenantState.client.name || '')
 const logoInitial = computed(() => tenantName.value.charAt(0).toUpperCase())
 const helpLink = computed(() => tenantState.client.site_link_ajuda || '')
+const paymentLabels = computed(() => {
+  const configured = Array.isArray(tenantState.client.formas_pagamento) ? tenantState.client.formas_pagamento : []
+  const methods = configured.length ? configured : ['PIX', 'CREDIT_CARD']
+  const labels = []
+  if (methods.includes('CREDIT_CARD')) labels.push('VISA', 'Mastercard')
+  if (methods.includes('PIX')) labels.push('PIX')
+  return labels
+})
 const socialLinks = computed(() => [
   { label: 'Instagram', url: tenantState.client.site_link_instagram, icon: AtSign },
   { label: 'Facebook', url: tenantState.client.site_link_facebook, icon: Globe },
@@ -80,7 +88,7 @@ const socialLinks = computed(() => [
       <div>
         <h3 class="text-lg font-black">Formas de pagamento</h3>
         <div class="mt-4 inline-flex rounded bg-white px-4 py-3 text-sm font-black text-[var(--brand-secondary)]">
-          VISA&nbsp;&nbsp; Mastercard&nbsp;&nbsp; PIX
+          {{ paymentLabels.join('   ') }}
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@ const fallbackTenant = {
   name: '',
   logo: '',
   banner_site: '',
+  site_icone: '',
   capa: '',
   site_titulo: '',
   site_subtitulo: '',
@@ -45,6 +46,32 @@ function applyTenantTheme(client) {
   root.style.setProperty('--brand-text', client.cor_texto || fallbackTenant.cor_texto)
 }
 
+const defaultFavicon = '/favicon.svg'
+
+function applyFavicon(client) {
+  const href = client.site_icone || client.logo || defaultFavicon
+  let link = document.querySelector("link[rel~='icon']")
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'icon'
+    document.head.appendChild(link)
+  }
+  link.removeAttribute('type')
+  link.href = href
+
+  let appleLink = document.querySelector("link[rel='apple-touch-icon']")
+  if (href !== defaultFavicon) {
+    if (!appleLink) {
+      appleLink = document.createElement('link')
+      appleLink.rel = 'apple-touch-icon'
+      document.head.appendChild(appleLink)
+    }
+    appleLink.href = href
+  } else if (appleLink) {
+    appleLink.remove()
+  }
+}
+
 function applyDocumentTitle(client) {
   const title = client.site_titulo || client.name || ''
   document.title = title || 'Pagina nao encontrada'
@@ -81,6 +108,7 @@ export async function loadTenant() {
   } finally {
     applyTenantTheme(tenantState.client)
     applyDocumentTitle(tenantState.client)
+    applyFavicon(tenantState.client)
     tenantState.loading = false
     tenantState.initialized = true
   }
