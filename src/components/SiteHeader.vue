@@ -24,7 +24,6 @@ const temVariasEmpresas = computed(() => (tenantState.client.operadores || []).l
       <nav class="hidden items-center gap-7 text-xs font-bold uppercase tracking-wider text-slate-600 md:flex" aria-label="Principal">
         <RouterLink class="transition hover:text-slate-900" :to="{ name: 'filter' }">Passagens</RouterLink>
         <RouterLink v-if="temVariasEmpresas" class="transition hover:text-slate-900" :to="{ path: '/', hash: '#empresas' }">Empresas</RouterLink>
-        <RouterLink class="transition hover:text-slate-900" :to="{ path: '/', hash: '#embarcacoes' }">Embarcações</RouterLink>
         <a v-if="helpLink" class="transition hover:text-slate-900" :href="helpLink" target="_blank" rel="noreferrer">Ajuda</a>
         <RouterLink v-if="authState.access" class="transition hover:text-slate-900" :to="{ name: 'customer-reservations' }">Minhas reservas</RouterLink>
       </nav>

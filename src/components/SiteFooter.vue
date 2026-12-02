@@ -69,7 +69,6 @@ const socialLinks = computed(() => [
         <ul class="mt-4 space-y-2.5 text-sm font-semibold text-white/80">
           <li><RouterLink class="transition hover:text-white" :to="{ name: 'filter' }">Passagens</RouterLink></li>
           <li v-if="temVariasEmpresas"><RouterLink class="transition hover:text-white" :to="{ path: '/', hash: '#empresas' }">Empresas</RouterLink></li>
-          <li><RouterLink class="transition hover:text-white" :to="{ path: '/', hash: '#embarcacoes' }">Embarcações</RouterLink></li>
           <li v-if="authState.access"><RouterLink class="transition hover:text-white" :to="{ name: 'customer-reservations' }">Minhas reservas</RouterLink></li>
           <li v-else><RouterLink class="transition hover:text-white" to="/login">Entrar ou cadastrar</RouterLink></li>
         </ul>

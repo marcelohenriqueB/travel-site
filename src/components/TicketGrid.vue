@@ -49,7 +49,7 @@ function empresaDoTicket(ticket) {
   const operador = resolveTicketOperator(ticket)
   if (operador) return operador
   const client = tenantState.client
-  return { name: client.site_titulo || client.name || '', logo: client.logo || '' }
+  return { name: client.name || client.site_titulo || '', logo: client.logo || '' }
 }
 
 function dataCurta(valor) {
@@ -102,6 +102,8 @@ function vagasClasse(seats) {
         </span>
       </slot>
     </div>
+
+    <slot name="filters" />
 
     <div v-if="loading" class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <div v-for="item in 3" :key="item" class="h-[360px] animate-pulse rounded-2xl bg-slate-200"></div>

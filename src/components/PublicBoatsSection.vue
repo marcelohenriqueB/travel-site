@@ -33,7 +33,7 @@ const mostrarEmpresa = computed(() => (tenantState.client.operadores || []).leng
 
 function empresaDoBarco(boat) {
   if (boat.operador) return boat.operador
-  return { name: tenantState.client.site_titulo || tenantState.client.name || '', logo: tenantState.client.logo || '' }
+  return { name: tenantState.client.name || tenantState.client.site_titulo || '', logo: tenantState.client.logo || '' }
 }
 
 function totalRotas(boat) {

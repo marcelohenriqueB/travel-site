@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Search, Ship } from '@lucide/vue'
+import { ArrowLeft, LayoutGrid, Search } from '@lucide/vue'
 import AvailableDatePicker from '../components/AvailableDatePicker.vue'
 import TicketGrid from '../components/TicketGrid.vue'
 import { listPublicBoats, listPublicRoutes } from '../services/customerApi'
@@ -48,7 +48,7 @@ function empresaDoTicket(ticket) {
   const operador = resolveTicketOperator(ticket)
   if (operador) return { uid: operador.uid, name: operador.name || '', logo: operador.logo || '' }
   const client = tenantState.client
-  return { uid: client.uid || tenantState.clientUid, name: client.site_titulo || client.name || '', logo: client.logo || '' }
+  return { uid: client.uid || tenantState.clientUid, name: client.name || client.site_titulo || '', logo: client.logo || '' }
 }
 
 const empresasFiltro = computed(() => {
@@ -56,12 +56,25 @@ const empresasFiltro = computed(() => {
   visibleTickets.value.forEach((ticket) => {
     const empresa = empresaDoTicket(ticket)
     if (!empresa.uid) return
-    const atual = mapa.get(empresa.uid) || { ...empresa, total: 0 }
+    const atual = mapa.get(empresa.uid) || { ...empresa, total: 0, menorPreco: null }
     atual.total += 1
+    const preco = Number(ticket.value || 0)
+    if (preco > 0 && (atual.menorPreco === null || preco < atual.menorPreco)) atual.menorPreco = preco
     mapa.set(empresa.uid, atual)
   })
   return [...mapa.values()]
 })
+
+const empresaFiltroAtual = computed(() => empresasFiltro.value.find((item) => item.uid === empresaFiltro.value))
+const tituloResultado = computed(() => {
+  if (empresaFiltroAtual.value) return `Viagens ${empresaFiltroAtual.value.name}`
+  if (selectedBoat.value) return `Viagens · ${selectedBoat.value.nome}`
+  return 'Viagens disponíveis'
+})
+
+function formatarPreco(valor) {
+  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
 
 const filteredTickets = computed(() => (
   empresaFiltro.value
@@ -303,63 +316,7 @@ async function fetchRoutes() {
       </div>
     </section>
 
-    <section class="mx-auto grid max-w-6xl gap-8 px-4 pt-10 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside class="grid gap-5 lg:sticky lg:top-24 lg:self-start">
-        <div v-if="empresasFiltro.length > 1" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p class="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Empresa</p>
-          <div class="mt-3 grid gap-1.5">
-            <button
-              type="button"
-              class="flex items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition"
-              :class="!empresaFiltro ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
-              @click="empresaFiltro = ''"
-            >
-              Todas
-              <span class="text-xs opacity-70">{{ visibleTickets.length }}</span>
-            </button>
-            <button
-              v-for="empresa in empresasFiltro"
-              :key="empresa.uid"
-              type="button"
-              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition"
-              :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
-              @click="empresaFiltro = empresa.uid"
-            >
-              <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-5 shrink-0 rounded-full bg-white object-contain" />
-              <span v-else class="grid size-5 shrink-0 place-items-center rounded-full bg-sky-100 text-[10px] text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
-              <span class="min-w-0 flex-1 truncate">{{ empresa.name }}</span>
-              <span class="text-xs opacity-70">{{ empresa.total }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <p class="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Embarcação</p>
-          <div class="mt-3 grid gap-1.5">
-            <button
-              type="button"
-              class="rounded-xl px-3 py-2 text-left text-sm font-bold transition"
-              :class="!tripSearch.embarcacaoId ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
-              @click="selectBoat('')"
-            >
-              Todas
-            </button>
-            <button
-              v-for="boat in boats"
-              :key="boat.id"
-              type="button"
-              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition"
-              :class="String(tripSearch.embarcacaoId) === String(boat.id) ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
-              @click="selectBoat(boat.id)"
-            >
-              <Ship class="size-4 shrink-0 opacity-60" />
-              <span class="truncate">{{ boat.nome }}</span>
-            </button>
-            <p v-if="loadingBoats" class="px-3 text-sm font-bold text-slate-400">Carregando...</p>
-          </div>
-        </div>
-      </aside>
-
+    <section class="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
       <div class="min-w-0">
         <p v-if="routesError" class="mb-4 rounded-xl bg-amber-50 p-4 text-sm font-bold text-amber-800 ring-1 ring-amber-200">
           Não foi possível carregar as viagens agora. Tente novamente em instantes.
@@ -367,12 +324,48 @@ async function fetchRoutes() {
 
         <TicketGrid
           eyebrow="Resultado da busca"
-          :title="selectedBoat ? `Viagens · ${selectedBoat.nome}` : 'Viagens disponíveis'"
+          :title="tituloResultado"
           :tickets="filteredTickets"
           :total-count="filteredTickets.length"
           :loading="loadingRoutes"
           embedded
-        />
+        >
+          <template v-if="empresasFiltro.length > 1" #filters>
+            <div class="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+              <button
+                type="button"
+                class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
+                :class="!empresaFiltro ? 'bg-slate-900 text-white shadow-lg' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="empresaFiltro = ''"
+              >
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl" :class="!empresaFiltro ? 'bg-white/15' : 'bg-slate-100'">
+                  <LayoutGrid class="size-5" />
+                </span>
+                <span>
+                  <span class="block text-sm font-extrabold">Todas as empresas</span>
+                  <span class="block text-xs font-semibold opacity-70">{{ visibleTickets.length }} viage{{ visibleTickets.length === 1 ? 'm' : 'ns' }}</span>
+                </span>
+              </button>
+              <button
+                v-for="empresa in empresasFiltro"
+                :key="empresa.uid"
+                type="button"
+                class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
+                :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white shadow-lg' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="empresaFiltro = empresa.uid"
+              >
+                <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-10 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-slate-100" />
+                <span v-else class="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--brand-primary)] text-sm font-extrabold text-white">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+                <span class="min-w-0">
+                  <span class="block max-w-52 truncate text-sm font-extrabold">{{ empresa.name }}</span>
+                  <span class="block text-xs font-semibold opacity-70">
+                    {{ empresa.total }} viage{{ empresa.total === 1 ? 'm' : 'ns' }}<template v-if="empresa.menorPreco"> · a partir de {{ formatarPreco(empresa.menorPreco) }}</template>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </template>
+        </TicketGrid>
       </div>
     </section>
   </main>
