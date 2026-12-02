@@ -73,6 +73,10 @@ function getTicketEmpresaUid(ticket) {
 
 function selecionarEmpresa(uid, rolar = false) {
   empresaSelecionada.value = uid
+  // calendário, origens e destinos passam a usar só as rotas da empresa
+  if (searchForm.origin && !originOptions.value.includes(searchForm.origin)) searchForm.origin = ''
+  if (searchForm.destination && !destinationOptions.value.includes(searchForm.destination)) searchForm.destination = ''
+  syncSearchDateWithAvailability()
   if (rolar) {
     document.getElementById('viagens')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -81,14 +85,14 @@ function selecionarEmpresa(uid, rolar = false) {
 function formatarPreco(valor) {
   return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
-const originOptions = computed(() => getUniqueOptions(routeSource.value, 'origin'))
-const destinationOptions = computed(() => getUniqueOptions(routeSource.value, 'destination'))
-const availableDates = computed(() => getAvailableDates(routeSource.value, {
+const originOptions = computed(() => getUniqueOptions(ticketsDaEmpresa.value, 'origin'))
+const destinationOptions = computed(() => getUniqueOptions(ticketsDaEmpresa.value, 'destination'))
+const availableDates = computed(() => getAvailableDates(ticketsDaEmpresa.value, {
   origin: searchForm.origin,
   destination: searchForm.destination,
   embarcacaoId: searchForm.embarcacaoId,
 }))
-const availableDatePrices = computed(() => getAvailableDatePrices(routeSource.value, {
+const availableDatePrices = computed(() => getAvailableDatePrices(ticketsDaEmpresa.value, {
   origin: searchForm.origin,
   destination: searchForm.destination,
   embarcacaoId: searchForm.embarcacaoId,
@@ -188,6 +192,7 @@ async function submitHomeSearch() {
       ...(searchForm.origin ? { origem: searchForm.origin } : {}),
       ...(searchForm.destination ? { destino: searchForm.destination } : {}),
       ...(searchForm.embarcacaoId ? { embarcacao_id: searchForm.embarcacaoId } : {}),
+      ...(empresaSelecionada.value ? { empresa: empresaSelecionada.value } : {}),
     },
   })
 }
@@ -211,6 +216,30 @@ async function submitHomeSearch() {
     <section class="relative z-10 -mt-12 sm:-mt-16">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <form class="rounded-2xl bg-white/95 p-4 shadow-[0_20px_60px_-15px_rgba(8,20,34,.35)] ring-1 ring-black/5 backdrop-blur" @submit.prevent="submitHomeSearch">
+          <div v-if="mostrarEmpresas" class="mb-3 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3 text-xs font-bold">
+            <span class="mr-1 text-[10px] uppercase tracking-wide text-slate-400">Empresa</span>
+              <button
+                type="button"
+                class="rounded-full px-3.5 py-1.5 transition"
+                :class="!empresaSelecionada ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="selecionarEmpresa('')"
+              >
+                Todas
+              </button>
+              <button
+                v-for="empresa in empresasSite"
+                :key="`chip-${empresa.uid}`"
+                type="button"
+                class="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition"
+                :class="empresaSelecionada === empresa.uid ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="selecionarEmpresa(empresa.uid)"
+              >
+                <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-4 rounded-full object-contain" />
+                <span v-else class="grid size-4 place-items-center rounded-full bg-sky-100 text-[9px] text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+                {{ empresa.name }}
+              </button>
+            <span v-if="empresaSelecionada" class="ml-1 font-semibold text-slate-400">Calendário com os dias desta empresa</span>
+          </div>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_.8fr_auto]">
             <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
               <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Saindo de</span>
@@ -249,29 +278,6 @@ async function submitHomeSearch() {
           </div>
 
           <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs font-bold">
-            <template v-if="mostrarEmpresas">
-              <span class="mr-1 text-slate-400">Empresa</span>
-              <button
-                type="button"
-                class="rounded-full px-3.5 py-1.5 transition"
-                :class="!empresaSelecionada ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
-                @click="selecionarEmpresa('')"
-              >
-                Todas
-              </button>
-              <button
-                v-for="empresa in empresasSite"
-                :key="`chip-${empresa.uid}`"
-                type="button"
-                class="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition"
-                :class="empresaSelecionada === empresa.uid ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
-                @click="selecionarEmpresa(empresa.uid, true)"
-              >
-                <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-4 rounded-full object-contain" />
-                <span v-else class="grid size-4 place-items-center rounded-full bg-sky-100 text-[9px] text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
-                {{ empresa.name }}
-              </button>
-            </template>
             <select
               v-if="boats.length"
               v-model="searchForm.embarcacaoId"
