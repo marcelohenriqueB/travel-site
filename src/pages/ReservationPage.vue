@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { BadgeCheck, Bed, CheckCircle2, CreditCard, LockKeyhole, Mail, MapPin, Phone, Plus, QrCode, ShieldCheck, Ship, Trash2, UserRound, UsersRound, Utensils, Waves } from '@lucide/vue'
 import CheckoutAuthPanel from '../components/CheckoutAuthPanel.vue'
+import OperatorCard from '../components/OperatorCard.vue'
 import { buildReservationPayload, calculatePublicReservationValue, createCustomerReservation, listPublicAdicionais, listPublicRoutes, listPublicSuites } from '../services/customerApi'
 import { authState } from '../stores/authStore'
 import { cachePublicTickets, getCachedPublicRoute, mapPublicRouteToTicket, publicRouteState } from '../stores/publicRouteStore'
@@ -681,6 +682,8 @@ async function submitReservation() {
         <h1 class="mt-1 text-2xl font-black text-sky-950">{{ ticket.origin }} para {{ ticket.destination }}</h1>
         <p class="mt-2 text-sm font-semibold text-slate-500">{{ ticket.boat }}</p>
 
+        <OperatorCard />
+
         <div class="mt-5 grid grid-cols-2 gap-3 text-sm font-bold text-slate-600">
           <span>Partida<br /><strong class="text-sky-950">{{ formatDateBr(ticket.departure) }}</strong></span>
           <span>Chegada<br /><strong class="text-sky-950">{{ formatDateBr(ticket.arrival) }}</strong></span>
@@ -1247,6 +1250,7 @@ async function submitReservation() {
             <div class="mt-3 grid gap-2 text-sm font-bold text-slate-600 sm:grid-cols-2">
               <span>Passageiros<br /><strong class="text-sky-950">{{ passengers.length }}</strong></span>
               <span>Pagamento<br /><strong class="text-sky-950">{{ reservation.paymentMethod === 'PIX' ? 'PIX' : 'Cartao' }}</strong></span>
+              <span v-if="tenantState.client.operador">Vendido por<br /><strong class="text-sky-950">{{ tenantState.client.operador.name }}</strong></span>
               <span>
                 Valor<br />
                 <strong class="text-sky-950">

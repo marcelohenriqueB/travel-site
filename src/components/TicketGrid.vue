@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Bed, CalendarDays, Clock, Ship, Ticket, Users, Utensils, Waves } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import { formatDateBr } from '../utils/formatters'
+import OperatorCard from './OperatorCard.vue'
 
 const props = defineProps({
   title: {
@@ -69,6 +70,7 @@ const resultCount = computed(() => props.totalCount ?? props.tickets.length)
             {{ ticket.origin }} x {{ ticket.destination }}
           </h3>
           <p class="truncate text-sm font-bold text-slate-500">{{ ticket.boat }}</p>
+          <OperatorCard compact />
 
           <div class="mt-4 grid gap-2 rounded-lg bg-slate-50 p-3 text-xs font-bold text-slate-500">
             <div class="flex items-center justify-between gap-3">
