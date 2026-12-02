@@ -70,7 +70,7 @@ const resultCount = computed(() => props.totalCount ?? props.tickets.length)
             {{ ticket.origin }} x {{ ticket.destination }}
           </h3>
           <p class="truncate text-sm font-bold text-slate-500">{{ ticket.boat }}</p>
-          <OperatorCard compact />
+          <OperatorCard compact :ticket="ticket" />
 
           <div class="mt-4 grid gap-2 rounded-lg bg-slate-50 p-3 text-xs font-bold text-slate-500">
             <div class="flex items-center justify-between gap-3">

@@ -28,6 +28,16 @@ const fallbackTenant = {
   cor_texto: '#12324a',
   informativo: '',
   operador: null,
+  operadores: [],
+  vende_proprios_dados: false,
+}
+
+export function resolveTicketOperator(ticket) {
+  const raw = ticket?.raw || ticket || {}
+  if (raw && Object.prototype.hasOwnProperty.call(raw, 'operador')) {
+    return raw.operador || null
+  }
+  return tenantState.client.operador || null
 }
 
 export const tenantState = reactive({

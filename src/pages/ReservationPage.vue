@@ -7,7 +7,7 @@ import OperatorCard from '../components/OperatorCard.vue'
 import { buildReservationPayload, calculatePublicReservationValue, createCustomerReservation, listPublicAdicionais, listPublicRoutes, listPublicSuites } from '../services/customerApi'
 import { authState } from '../stores/authStore'
 import { cachePublicTickets, getCachedPublicRoute, mapPublicRouteToTicket, publicRouteState } from '../stores/publicRouteStore'
-import { tenantState } from '../stores/tenantStore'
+import { resolveTicketOperator, tenantState } from '../stores/tenantStore'
 import { formatDateBr, normalizeApiCollection } from '../utils/formatters'
 
 const route = useRoute()
@@ -28,6 +28,7 @@ const suites = ref([])
 const adicionaisOptions = ref([])
 
 const ticket = computed(() => selectedTicket.value || getCachedPublicRoute(route.params.id, route.query.data))
+const ticketOperator = computed(() => (ticket.value ? resolveTicketOperator(ticket.value) : null))
 const isLoggedIn = computed(() => Boolean(authState.access))
 const stepItems = computed(() => [
   {
@@ -682,7 +683,7 @@ async function submitReservation() {
         <h1 class="mt-1 text-2xl font-black text-sky-950">{{ ticket.origin }} para {{ ticket.destination }}</h1>
         <p class="mt-2 text-sm font-semibold text-slate-500">{{ ticket.boat }}</p>
 
-        <OperatorCard />
+        <OperatorCard :ticket="ticket" />
 
         <div class="mt-5 grid grid-cols-2 gap-3 text-sm font-bold text-slate-600">
           <span>Partida<br /><strong class="text-sky-950">{{ formatDateBr(ticket.departure) }}</strong></span>
@@ -1250,7 +1251,7 @@ async function submitReservation() {
             <div class="mt-3 grid gap-2 text-sm font-bold text-slate-600 sm:grid-cols-2">
               <span>Passageiros<br /><strong class="text-sky-950">{{ passengers.length }}</strong></span>
               <span>Pagamento<br /><strong class="text-sky-950">{{ reservation.paymentMethod === 'PIX' ? 'PIX' : 'Cartao' }}</strong></span>
-              <span v-if="tenantState.client.operador">Vendido por<br /><strong class="text-sky-950">{{ tenantState.client.operador.name }}</strong></span>
+              <span v-if="ticketOperator">Vendido por<br /><strong class="text-sky-950">{{ ticketOperator.name }}</strong></span>
               <span>
                 Valor<br />
                 <strong class="text-sky-950">
