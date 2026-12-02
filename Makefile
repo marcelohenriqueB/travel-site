@@ -20,4 +20,5 @@ deploy-build: build-web
 	@echo "Enviando build para $(SERVER_USER)@$(SERVER_HOST):$(WEB_BUILD_SERVER_PATH)..."
 	ssh $(SERVER_USER)@$(SERVER_HOST) 'mkdir -p $(WEB_BUILD_SERVER_PATH) && rm -rf $(WEB_BUILD_SERVER_PATH)/*'
 	scp -r $(WEB_BUILD_DIR)/* $(SERVER_USER)@$(SERVER_HOST):$(WEB_BUILD_SERVER_PATH)/
+	scp $(WEB_BUILD_DIR)/.htaccess $(SERVER_USER)@$(SERVER_HOST):$(WEB_BUILD_SERVER_PATH)/
 	@echo "Build enviado para $(WEB_BUILD_SERVER_PATH)"
