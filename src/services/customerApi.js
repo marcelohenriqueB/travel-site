@@ -230,3 +230,17 @@ export function buildReservationPayload({ ticket, trip, passenger, passengers, s
 
   return payload
 }
+
+export async function listPublicidades(params = {}) {
+  const search = new URLSearchParams(params).toString()
+  return apiRequest(`/api/publicidades/${search ? `?${search}` : ''}`)
+}
+
+export function registerPublicidadeClick(id) {
+  const url = getApiUrl(`/api/publicidades/${id}/clique/`)
+  // sendBeacon garante o registro mesmo quando o link abre na mesma aba
+  if (navigator.sendBeacon && navigator.sendBeacon(url)) {
+    return
+  }
+  fetch(url, { method: 'POST', keepalive: true }).catch(() => {})
+}

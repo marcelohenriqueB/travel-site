@@ -5,7 +5,7 @@ import { CircleHelp, LogOut, ReceiptText, ShipWheel, Ticket, UserCircle } from '
 import { authState, logoutCustomer } from '../stores/authStore'
 import { tenantState } from '../stores/tenantStore'
 
-const tenantName = computed(() => tenantState.client.name || '')
+const tenantName = computed(() => tenantState.client.site_titulo || tenantState.client.name || '')
 const logoInitial = computed(() => tenantName.value.charAt(0).toUpperCase())
 const helpLink = computed(() => tenantState.client.site_link_ajuda || '')
 </script>

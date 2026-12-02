@@ -32,7 +32,7 @@ const emit = defineEmits(['select'])
   <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-sm font-black uppercase text-[var(--brand-primary)]">Endpoint publico</p>
+        <p class="text-sm font-black uppercase text-[var(--brand-primary)]">Frota</p>
         <h2 class="text-2xl font-black uppercase text-sky-950">Embarcacoes disponiveis</h2>
       </div>
 
