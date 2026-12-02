@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useRouter } from 'vue-router'
 import { ArrowRight, LayoutGrid, Search } from '@lucide/vue'
@@ -23,7 +23,7 @@ const loadingRoutes = ref(true)
 const searchForm = reactive({
   origin: '',
   destination: '',
-  departureDate: today,
+  departureDate: '',
   passengers: 1,
   embarcacaoId: '',
 })
@@ -173,16 +173,25 @@ function getUniqueOptions(items, key) {
   return [...new Set(items.map((item) => item[key]).filter(Boolean))]
 }
 
-function syncSearchDateWithAvailability() {
-  if (!availableDates.value.length || availableDates.value.includes(searchForm.departureDate)) {
-    return
-  }
+const erroData = ref(false)
 
-  searchForm.departureDate = availableDates.value[0]
+// A data começa em branco para o cliente escolher; só é limpa quando deixa
+// de ter saída (troca de empresa, origem, destino ou embarcação)
+function syncSearchDateWithAvailability() {
+  if (!searchForm.departureDate || !availableDates.value.length) return
+  if (!availableDates.value.includes(searchForm.departureDate)) searchForm.departureDate = ''
 }
+
+watch(() => searchForm.departureDate, (valor) => {
+  if (valor) erroData.value = false
+})
 
 async function submitHomeSearch() {
   syncSearchDateWithAvailability()
+  if (!searchForm.departureDate) {
+    erroData.value = true
+    return
+  }
 
   await router.push({
     name: 'filter',
@@ -257,8 +266,9 @@ async function submitHomeSearch() {
               </select>
             </label>
 
-            <div class="relative h-[52px] rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+            <div class="relative h-[52px] rounded-xl bg-slate-50 px-4 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]" :class="erroData ? 'ring-2 ring-rose-400' : 'ring-1 ring-slate-200'">
               <AvailableDatePicker v-model="searchForm.departureDate" label="Data da ida" :available-dates="availableDates" :date-prices="availableDatePrices" />
+              <p v-if="erroData" class="absolute -bottom-5 left-1 text-[11px] font-bold text-rose-600">Escolha a data da viagem</p>
             </div>
 
             <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
