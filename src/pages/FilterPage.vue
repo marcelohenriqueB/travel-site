@@ -42,7 +42,7 @@ const visibleTickets = computed(() => {
 })
 
 // ---- Filtro por empresa (quando o site vende mais de uma conta)
-const empresaFiltro = ref('')
+const empresaFiltro = ref(route.query.empresa || '')
 
 function empresaDoTicket(ticket) {
   const operador = resolveTicketOperator(ticket)
@@ -82,10 +82,6 @@ const tituloResultado = computed(() => {
   return 'Viagens disponíveis'
 })
 
-function formatarPreco(valor) {
-  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
-
 const filteredTickets = computed(() => (
   empresaFiltro.value
     ? visibleTickets.value.filter((ticket) => empresaDoTicket(ticket).uid === empresaFiltro.value)
@@ -93,15 +89,21 @@ const filteredTickets = computed(() => (
 ))
 
 const discoveryRoutes = computed(() => routeCatalog.value?.length ? routeCatalog.value : routeResults.value ?? [])
-const originOptions = computed(() => getUniqueOptions(discoveryRoutes.value, 'origin'))
-const destinationOptions = computed(() => getUniqueOptions(discoveryRoutes.value, 'destination'))
+// Com empresa escolhida, calendário, origens e destinos usam só as rotas dela
+const rotasDaEmpresa = computed(() => (
+  empresaFiltro.value
+    ? discoveryRoutes.value.filter((ticket) => empresaDoTicket(ticket).uid === empresaFiltro.value)
+    : discoveryRoutes.value
+))
+const originOptions = computed(() => getUniqueOptions(rotasDaEmpresa.value, 'origin'))
+const destinationOptions = computed(() => getUniqueOptions(rotasDaEmpresa.value, 'destination'))
 const selectedBoat = computed(() => boats.value.find((boat) => String(boat.id) === String(tripSearch.embarcacaoId)))
-const availableDates = computed(() => getAvailableDates(discoveryRoutes.value, {
+const availableDates = computed(() => getAvailableDates(rotasDaEmpresa.value, {
   origin: tripSearch.origin,
   destination: tripSearch.destination,
   embarcacaoId: tripSearch.embarcacaoId,
 }))
-const availableDatePrices = computed(() => getAvailableDatePrices(discoveryRoutes.value, {
+const availableDatePrices = computed(() => getAvailableDatePrices(rotasDaEmpresa.value, {
   origin: tripSearch.origin,
   destination: tripSearch.destination,
   embarcacaoId: tripSearch.embarcacaoId,
@@ -150,6 +152,7 @@ async function submitSearch() {
       ...(tripSearch.origin ? { origem: tripSearch.origin } : {}),
       ...(tripSearch.destination ? { destino: tripSearch.destination } : {}),
       ...(tripSearch.embarcacaoId ? { embarcacao_id: tripSearch.embarcacaoId } : {}),
+      ...(empresaFiltro.value ? { empresa: empresaFiltro.value } : {}),
     },
   })
   await fetchRoutes()
@@ -161,6 +164,15 @@ function searchAfterFilterChange() {
   searchChangeTimer = window.setTimeout(() => {
     submitSearch()
   }, 200)
+}
+
+async function escolherEmpresa(uid) {
+  if (empresaFiltro.value === uid) return
+  empresaFiltro.value = uid
+  if (tripSearch.origin && !originOptions.value.includes(tripSearch.origin)) tripSearch.origin = ''
+  if (tripSearch.destination && !destinationOptions.value.includes(tripSearch.destination)) tripSearch.destination = ''
+  syncDateWithAvailability()
+  await submitSearch()
 }
 
 async function selectBoat(boatId) {
@@ -267,6 +279,38 @@ async function fetchRoutes() {
     <section class="relative z-10 -mt-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <form class="rounded-2xl bg-white p-4 shadow-[0_20px_60px_-15px_rgba(8,20,34,.35)] ring-1 ring-black/5 sm:p-5" @submit.prevent="submitSearch">
+          <div v-if="empresasFiltro.length > 1" class="mb-4 border-b border-slate-100 pb-4">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">1. Escolha a empresa</p>
+            <div class="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+              <button
+                type="button"
+                class="flex shrink-0 items-center gap-2.5 rounded-xl py-2 pl-2 pr-4 text-left transition"
+                :class="!empresaFiltro ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="escolherEmpresa('')"
+              >
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg" :class="!empresaFiltro ? 'bg-white/15' : 'bg-white ring-1 ring-slate-200'">
+                  <LayoutGrid class="size-4" />
+                </span>
+                <span class="text-sm font-extrabold">Todas</span>
+              </button>
+              <button
+                v-for="empresa in empresasFiltro"
+                :key="`topo-${empresa.uid}`"
+                type="button"
+                class="flex shrink-0 items-center gap-2.5 rounded-xl py-2 pl-2 pr-4 text-left transition"
+                :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="escolherEmpresa(empresa.uid)"
+              >
+                <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-8 shrink-0 rounded-lg bg-white object-contain p-0.5" />
+                <span v-else class="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--brand-primary)] text-xs font-extrabold text-white">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+                <span class="max-w-48 truncate text-sm font-extrabold">{{ empresa.name }}</span>
+              </button>
+            </div>
+            <p v-if="empresaFiltroAtual" class="mt-2 text-xs font-semibold text-slate-500">
+              O calendário mostra só os dias com saída de <span class="font-extrabold text-slate-700">{{ empresaFiltroAtual.name }}</span>.
+            </p>
+          </div>
+
           <div class="mb-4 inline-flex rounded-full bg-slate-100 p-1 text-xs font-bold">
             <button
               type="button"
@@ -340,44 +384,6 @@ async function fetchRoutes() {
           :loading="loadingRoutes"
           embedded
         >
-          <template v-if="empresasFiltro.length > 1" #filters>
-            <div class="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-              <button
-                type="button"
-                class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
-                :class="!empresaFiltro ? 'bg-slate-900 text-white shadow-lg' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
-                @click="empresaFiltro = ''"
-              >
-                <span class="grid size-10 shrink-0 place-items-center rounded-xl" :class="!empresaFiltro ? 'bg-white/15' : 'bg-slate-100'">
-                  <LayoutGrid class="size-5" />
-                </span>
-                <span>
-                  <span class="block text-sm font-extrabold">Todas as empresas</span>
-                  <span class="block text-xs font-semibold opacity-70">{{ visibleTickets.length }} viage{{ visibleTickets.length === 1 ? 'm' : 'ns' }}</span>
-                </span>
-              </button>
-              <button
-                v-for="empresa in empresasFiltro"
-                :key="empresa.uid"
-                type="button"
-                class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
-                :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white shadow-lg' : empresa.total ? 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300' : 'cursor-not-allowed bg-white/60 text-slate-400 ring-1 ring-dashed ring-slate-200'"
-                :disabled="!empresa.total && empresaFiltro !== empresa.uid"
-                :title="empresa.total ? '' : 'Sem viagens nesta data'"
-                @click="empresaFiltro = empresa.uid"
-              >
-                <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-10 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-slate-100" />
-                <span v-else class="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--brand-primary)] text-sm font-extrabold text-white">{{ empresa.name.charAt(0).toUpperCase() }}</span>
-                <span class="min-w-0">
-                  <span class="block max-w-52 truncate text-sm font-extrabold">{{ empresa.name }}</span>
-                  <span class="block text-xs font-semibold opacity-70">
-                    <template v-if="!empresa.total">Sem viagens nesta data</template>
-                    <template v-else>{{ empresa.total }} viage{{ empresa.total === 1 ? 'm' : 'ns' }}<template v-if="empresa.menorPreco"> · a partir de {{ formatarPreco(empresa.menorPreco) }}</template></template>
-                  </span>
-                </span>
-              </button>
-            </div>
-          </template>
         </TicketGrid>
       </div>
     </section>
