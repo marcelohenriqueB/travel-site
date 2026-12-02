@@ -1,17 +1,21 @@
 <script setup>
 import { computed } from 'vue'
 import { Building2 } from '@lucide/vue'
-import { tenantState } from '../stores/tenantStore'
+import { resolveTicketOperator } from '../stores/tenantStore'
 
 const props = defineProps({
   compact: {
     type: Boolean,
     default: false,
   },
+  ticket: {
+    type: Object,
+    default: null,
+  },
 })
 
-// Só existe quando o site vende passagens de outro cliente (whitelabel_usa_dados_de)
-const operador = computed(() => tenantState.client.operador || null)
+// Operador da passagem; vazio quando a passagem e do proprio dono do site
+const operador = computed(() => resolveTicketOperator(props.ticket))
 const initial = computed(() => (operador.value?.name || '?').charAt(0).toUpperCase())
 
 function formatCnpj(value) {
