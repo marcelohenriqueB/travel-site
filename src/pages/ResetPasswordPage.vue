@@ -41,34 +41,53 @@ async function submitResetPassword() {
 </script>
 
 <template>
-  <main class="min-h-[calc(100svh-4rem)] bg-slate-50 px-4 py-16">
-    <form class="mx-auto max-w-xl rounded-lg bg-white p-6 shadow-xl sm:p-8" @submit.prevent="submitResetPassword">
-      <h1 class="text-2xl font-black text-sky-950">Redefinir senha</h1>
-      <p class="mt-2 text-sm font-semibold text-slate-500">Informe o codigo recebido e crie uma nova senha.</p>
+  <main class="relative min-h-[calc(100svh-4rem)] overflow-hidden bg-slate-50 px-4 py-12 sm:py-16">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[var(--brand-secondary)]"></div>
+    <div class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-[var(--brand-primary)] opacity-20 blur-3xl"></div>
 
-      <div class="mt-6 grid gap-4">
-        <input v-if="form.token" v-model="form.token" required class="h-12 rounded border border-slate-300 px-3 outline-sky-500" placeholder="Token" />
-        <input v-else v-model="form.identificador" required class="h-12 rounded border border-slate-300 px-3 outline-sky-500" placeholder="Email, telefone ou CPF/CNPJ" />
-        <input
-          v-if="!form.token"
-          v-model="form.codigo"
-          required
-          class="h-12 rounded border border-slate-300 px-3 text-center text-lg font-black tracking-[0.35em] outline-sky-500"
-          inputmode="numeric"
-          maxlength="6"
-          placeholder="Codigo"
-        />
-        <input v-model="form.nova_senha" required type="password" minlength="6" class="h-12 rounded border border-slate-300 px-3 outline-sky-500" placeholder="Nova senha" />
-      </div>
+    <div class="relative mx-auto max-w-lg">
+      <RouterLink class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/70 transition hover:text-white" to="/login">
+        ← Voltar para o login
+      </RouterLink>
 
-      <p v-if="message" class="mt-4 rounded bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{{ message }}</p>
-      <p v-if="error" class="mt-4 rounded bg-red-50 p-3 text-sm font-bold text-red-700">{{ error }}</p>
+      <form class="mt-5 rounded-3xl bg-white p-6 shadow-[0_20px_60px_-15px_rgba(8,20,34,.35)] ring-1 ring-black/5 sm:p-8" @submit.prevent="submitResetPassword">
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Redefinir senha</h1>
+        <p class="mt-1 text-sm font-semibold text-slate-500">Informe o código recebido e crie uma nova senha.</p>
 
-      <button class="mt-6 h-12 w-full rounded bg-[var(--brand-primary)] text-sm font-black uppercase text-white disabled:bg-slate-300" :disabled="loading">
-        {{ loading ? 'Salvando...' : 'Redefinir senha' }}
-      </button>
+        <div class="mt-6 grid gap-3">
+          <label v-if="form.token" class="grid gap-1.5">
+            <span class="text-xs font-bold text-slate-500">Token</span>
+            <input v-model="form.token" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="Token" />
+          </label>
+          <label v-else class="grid gap-1.5">
+            <span class="text-xs font-bold text-slate-500">E-mail, telefone ou CPF/CNPJ</span>
+            <input v-model="form.identificador" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="Seu cadastro" />
+          </label>
+          <label v-if="!form.token" class="grid gap-1.5">
+            <span class="text-xs font-bold text-slate-500">Código de 6 dígitos</span>
+            <input
+              v-model="form.codigo"
+              required
+              class="h-16 rounded-2xl bg-slate-50 px-4 text-center text-3xl font-extrabold tracking-[0.5em] text-slate-900 outline-none ring-1 ring-slate-200 transition placeholder:text-slate-300 focus:ring-2 focus:ring-[var(--brand-primary)]"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              placeholder="000000"
+            />
+          </label>
+          <label class="grid gap-1.5">
+            <span class="text-xs font-bold text-slate-500">Nova senha</span>
+            <input v-model="form.nova_senha" required type="password" minlength="6" autocomplete="new-password" class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="Mínimo de 6 caracteres" />
+          </label>
+        </div>
 
-      <RouterLink class="mt-4 inline-flex text-sm font-bold text-sky-600" to="/login">Voltar para o login</RouterLink>
-    </form>
+        <p v-if="message" class="mt-5 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700 ring-1 ring-emerald-200">{{ message }}</p>
+        <p v-if="error" class="mt-5 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-700 ring-1 ring-rose-200">{{ error }}</p>
+
+        <button class="mt-6 h-12 w-full rounded-xl bg-[var(--brand-primary)] text-sm font-extrabold text-white shadow-lg shadow-black/10 transition hover:brightness-95 disabled:opacity-50" :disabled="loading">
+          {{ loading ? 'Salvando...' : 'Redefinir senha' }}
+        </button>
+      </form>
+    </div>
   </main>
 </template>
