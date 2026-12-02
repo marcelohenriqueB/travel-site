@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, IdCard, LockKeyhole, LogIn, Mail, Phone, ShieldCheck, Ticket, UserPlus, UserRound } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, IdCard, LockKeyhole, LogIn, Mail, Phone, ShieldCheck, Ship, Ticket, UserPlus, UserRound } from '@lucide/vue'
 import { loginCustomer, registerCustomer } from '../stores/authStore'
 import { tenantState } from '../stores/tenantStore'
 import { formatCpfCnpj, formatPhone, onlyDigits } from '../utils/documentFormatters'
@@ -128,48 +128,41 @@ async function submitRegister() {
 </script>
 
 <template>
-  <main class="min-h-[calc(100svh-4rem)] bg-slate-50 lg:grid lg:grid-cols-[1.05fr_1fr]">
-    <!-- Lado da marca -->
-    <aside class="relative hidden overflow-hidden bg-[var(--brand-secondary)] text-white lg:block">
-      <img v-if="heroImage" class="absolute inset-0 size-full object-cover" :src="heroImage" :alt="tenantName" />
-      <div class="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-950/60 to-slate-950/30"></div>
-      <div class="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-[var(--brand-primary)] opacity-25 blur-3xl"></div>
+  <main class="relative min-h-[calc(100svh-4rem)] overflow-hidden bg-slate-50 px-4 py-10 sm:py-14">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[var(--brand-secondary)]"></div>
+    <div class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-[var(--brand-primary)] opacity-20 blur-3xl"></div>
 
-      <div class="relative flex h-full min-h-[640px] flex-col justify-between p-12">
-        <RouterLink to="/" class="inline-flex w-fit items-center gap-3">
-          <img v-if="tenantState.client.logo" class="max-h-12 max-w-48 object-contain" :src="tenantState.client.logo" :alt="tenantName" />
-          <span v-else-if="tenantName" class="grid size-11 place-items-center rounded-xl bg-[var(--brand-primary)] text-lg font-extrabold shadow-lg">{{ logoInitial }}</span>
-          <span v-if="tenantName" class="text-xl font-extrabold tracking-tight">{{ tenantName }}</span>
-        </RouterLink>
+    <section class="relative mx-auto grid max-w-5xl overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(8,20,34,.45)] ring-1 ring-black/5 lg:grid-cols-[0.85fr_1fr]">
+      <!-- Lado da marca -->
+      <aside class="relative hidden overflow-hidden bg-[var(--brand-primary)] p-10 text-white lg:flex lg:flex-col lg:justify-between">
+        <img v-if="heroImage" class="absolute inset-0 size-full object-cover opacity-25 mix-blend-luminosity" :src="heroImage" alt="" />
+        <div class="pointer-events-none absolute -bottom-24 -right-24 size-80 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-10 -right-10 size-48 rounded-full bg-white/10"></div>
+        <Ship class="pointer-events-none absolute bottom-10 right-10 size-24 text-white/20" />
 
-        <div>
-          <h1 class="max-w-lg text-5xl font-extrabold leading-[1.05] tracking-tight">Sua próxima viagem começa aqui.</h1>
-          <p class="mt-4 max-w-md text-base font-medium leading-7 text-white/80">{{ tenantSubtitle }}</p>
-
-          <ul class="mt-10 grid max-w-md gap-3">
-            <li v-for="item in beneficios" :key="item.texto" class="flex items-center gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/10 backdrop-blur">
-              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
-                <component :is="item.icone" class="size-5" />
-              </span>
-              <span class="text-sm font-bold">{{ item.texto }}</span>
-            </li>
-          </ul>
+        <div class="relative">
+          <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold ring-1 ring-white/20">
+            <ShieldCheck class="size-3.5" />
+            Área do cliente
+          </span>
+          <h1 class="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight">Sua próxima viagem começa aqui.</h1>
+          <p class="mt-3 text-sm font-medium leading-6 text-white/85">{{ tenantSubtitle }}</p>
         </div>
 
-        <p class="text-xs font-medium text-white/50">© {{ new Date().getFullYear() }} {{ tenantName }}</p>
-      </div>
-    </aside>
+        <ul class="relative mt-10 grid gap-3">
+          <li v-for="item in beneficios" :key="item.texto" class="flex items-center gap-3 text-sm font-bold">
+            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
+              <component :is="item.icone" class="size-4" />
+            </span>
+            {{ item.texto }}
+          </li>
+        </ul>
+      </aside>
 
-    <!-- Formulário -->
-    <section class="flex items-center justify-center px-4 py-10 sm:px-8">
-      <form class="w-full max-w-md" @submit.prevent="isLoginMode ? submitLogin() : submitRegister()">
-        <RouterLink class="mb-8 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-700" to="/">
-          <ArrowLeft class="size-4" />
-          Voltar ao site
-        </RouterLink>
-
-        <p class="text-xs font-extrabold uppercase tracking-[.2em] text-[var(--brand-primary)]">Área do cliente</p>
-        <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ isLoginMode ? 'Bem-vindo de volta' : 'Crie sua conta' }}</h2>
+      <!-- Formulário -->
+      <div class="p-6 sm:p-10 lg:p-12">
+      <form class="mx-auto w-full max-w-md" @submit.prevent="isLoginMode ? submitLogin() : submitRegister()">
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ isLoginMode ? 'Bem-vindo de volta' : 'Crie sua conta' }}</h2>
         <p class="mt-2 text-sm font-semibold text-slate-500">
           {{ isLoginMode ? 'Entre para ver suas reservas e comprar passagens mais rápido.' : 'Leva menos de um minuto. Depois é só reservar.' }}
         </p>
@@ -317,6 +310,7 @@ async function submitRegister() {
           </template>
         </p>
       </form>
+      </div>
     </section>
   </main>
 </template>
