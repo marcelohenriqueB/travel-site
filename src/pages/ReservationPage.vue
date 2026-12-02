@@ -139,6 +139,8 @@ const selectedAdicionais = computed(() =>
 )
 const simulatedTotal = computed(() => getSimulatedValue('valor_total'))
 const simulatedTotalLabel = computed(() => formatCurrencyValue(simulatedTotal.value))
+// Configuração do site: "Vender suíte no site"
+const vendeSuite = computed(() => tenantState.client.site_vende_suite !== false)
 const selectedSuite = computed(() => suites.value.find((suite) => String(suite.id) === String(reservation.suiteId)) || null)
 const suiteIncludedLimit = computed(() => Number(selectedSuite.value?.passageiros_inclusos || 0))
 const suiteMarkedPassengers = computed(() => passengers.filter((item) => item.suite).length)
@@ -210,11 +212,13 @@ async function loadReservationOptions() {
 
   try {
     const [suitesResponse, adicionaisResponse] = await Promise.all([
-      listPublicSuites({
-        client_uid: tenantState.clientUid,
-        data: ticket.value.departure,
-        rota_id: ticket.value.id,
-      }),
+      vendeSuite.value
+        ? listPublicSuites({
+          client_uid: tenantState.clientUid,
+          data: ticket.value.departure,
+          rota_id: ticket.value.id,
+        })
+        : Promise.resolve({ suites_disponiveis: [] }),
       listPublicAdicionais({
         client_uid: tenantState.clientUid,
         rota_id: ticket.value.id,
@@ -845,7 +849,7 @@ async function submitReservation() {
           </fieldset>
 
           <!-- Acomodação -->
-          <fieldset class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+          <fieldset v-if="vendeSuite && (loadingOptions || suites.length)" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
             <div class="flex items-center justify-between gap-3">
               <legend class="text-xl font-extrabold text-slate-900">Acomodação</legend>
               <span v-if="loadingOptions" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">Carregando...</span>
