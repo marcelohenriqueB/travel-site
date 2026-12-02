@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { BadgeCheck, Bed, CheckCircle2, CreditCard, LockKeyhole, Mail, MapPin, Phone, Plus, QrCode, ShieldCheck, Ship, Trash2, UserRound, UsersRound, Utensils, Waves } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, BadgeCheck, Bed, Check, CheckCircle2, CreditCard, LockKeyhole, Mail, MapPin, Phone, Plus, QrCode, ShieldCheck, Ship, Trash2, UserRound, UsersRound } from '@lucide/vue'
 import CheckoutAuthPanel from '../components/CheckoutAuthPanel.vue'
 import OperatorCard from '../components/OperatorCard.vue'
 import { buildReservationPayload, calculatePublicReservationValue, createCustomerReservation, listPublicAdicionais, listPublicRoutes, listPublicSuites } from '../services/customerApi'
@@ -33,14 +33,14 @@ const isLoggedIn = computed(() => Boolean(authState.access))
 const stepItems = computed(() => [
   {
     id: 1,
-    title: 'Identificacao',
+    title: 'Identificação',
     icon: isLoggedIn.value ? CheckCircle2 : LockKeyhole,
     done: isLoggedIn.value,
     locked: false,
   },
   {
     id: 2,
-    title: 'Passageiro e adicionais',
+    title: 'Passageiros',
     icon: currentStep.value > 2 ? CheckCircle2 : Ship,
     done: currentStep.value > 2,
     locked: !isLoggedIn.value,
@@ -98,7 +98,7 @@ const cardBrandLabel = computed(() => {
     return 'Elo'
   }
 
-  return 'Cartao'
+  return 'Cartão'
 })
 const cardExpiryPreview = computed(() => {
   const month = card.expiry_month || 'MM'
@@ -108,7 +108,7 @@ const cardExpiryPreview = computed(() => {
 
 const paymentMethodOptions = {
   PIX: { value: 'PIX', label: 'PIX', icon: QrCode },
-  CREDIT_CARD: { value: 'CREDIT_CARD', label: 'Cartao', icon: CreditCard },
+  CREDIT_CARD: { value: 'CREDIT_CARD', label: 'Cartão de crédito', icon: CreditCard },
 }
 
 const allowedPaymentMethods = computed(() => {
@@ -142,9 +142,9 @@ const simulatedTotalLabel = computed(() => formatCurrencyValue(simulatedTotal.va
 const selectedSuite = computed(() => suites.value.find((suite) => String(suite.id) === String(reservation.suiteId)) || null)
 const suiteIncludedLimit = computed(() => Number(selectedSuite.value?.passageiros_inclusos || 0))
 const suiteMarkedPassengers = computed(() => passengers.filter((item) => item.suite).length)
-const defaultCheckoutNoticeText = `Documentacao obrigatoria: Todos os passageiros devem apresentar documento oficial com foto durante o embarque.
-Menores de 16 anos: Criancas ou adolescentes nao podem viajar sozinhos ou acompanhados sem autorizacao autenticada em cartorio.
-Transporte de pets: A passagem nao inclui automaticamente o transporte de pets. O embarque esta sujeito a disponibilidade e limite por viagem.`
+const defaultCheckoutNoticeText = `Documentação obrigatória: Todos os passageiros devem apresentar documento oficial com foto durante o embarque.
+Menores de 16 anos: Crianças ou adolescentes não podem viajar sozinhos ou acompanhados sem autorização autenticada em cartório.
+Transporte de pets: A passagem não inclui automaticamente o transporte de pets. O embarque está sujeito a disponibilidade e limite por viagem.`
 const checkoutNoticeText = computed(() => tenantState.client.site_avisos_previos?.trim() || defaultCheckoutNoticeText)
 const noticeItems = computed(() => splitTextBlocks(checkoutNoticeText.value).map(parseNoticeItem))
 
@@ -654,647 +654,589 @@ async function submitReservation() {
 </script>
 
 <template>
-  <main class="bg-slate-50 px-4 py-10 sm:px-6">
-    <section v-if="routeLoading" class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[0.78fr_1.22fr]">
-      <aside class="h-max rounded-lg bg-white p-5 shadow">
-        <div class="h-56 w-full animate-pulse rounded bg-slate-200"></div>
-        <div class="mt-5 h-4 w-28 animate-pulse rounded bg-slate-200"></div>
-        <div class="mt-3 h-8 w-3/4 animate-pulse rounded bg-slate-200"></div>
-        <div class="mt-3 h-4 w-1/2 animate-pulse rounded bg-slate-200"></div>
-      </aside>
-      <div class="rounded-lg bg-white p-5 shadow">
-        <div class="h-8 w-48 animate-pulse rounded bg-slate-200"></div>
-        <div class="mt-5 grid gap-3">
-          <div v-for="item in 4" :key="item" class="h-14 animate-pulse rounded bg-slate-200"></div>
+  <main class="min-h-screen bg-slate-50 pb-16">
+    <!-- Faixa superior com a viagem e as etapas -->
+    <section class="relative overflow-hidden bg-[var(--brand-secondary)] pb-24 pt-8 text-white">
+      <div class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-[var(--brand-primary)] opacity-20 blur-3xl"></div>
+      <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
+        <RouterLink class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/70 transition hover:text-white" :to="{ name: 'filter' }">
+          <ArrowLeft class="size-4" />
+          Trocar passagem
+        </RouterLink>
+
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold uppercase tracking-[.2em] text-white/60">Finalizar reserva</p>
+            <h1 v-if="ticket" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <span>{{ ticket.origin }}</span>
+              <ArrowRight class="size-6 shrink-0 text-[var(--brand-primary)]" />
+              <span>{{ ticket.destination }}</span>
+            </h1>
+            <div v-else class="mt-3 h-9 w-72 animate-pulse rounded-lg bg-white/10"></div>
+            <p v-if="ticket" class="mt-2 text-sm font-semibold text-white/70">
+              {{ formatDateBr(ticket.departure) }}<template v-if="ticket.departureTime"> · saída às {{ String(ticket.departureTime).slice(0, 5) }}</template>
+            </p>
+          </div>
+
+          <ol v-if="ticket" class="flex w-full flex-wrap gap-2 sm:w-auto">
+            <li v-for="step in stepItems" :key="`top-${step.id}`">
+              <button
+                type="button"
+                class="flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-xs font-bold transition"
+                :class="[
+                  currentStep === step.id ? 'bg-white text-slate-900 shadow-lg' : step.done ? 'bg-white/15 text-white' : 'bg-white/5 text-white/60',
+                  step.locked ? 'cursor-not-allowed' : 'hover:bg-white/20',
+                ]"
+                :disabled="step.locked"
+                @click="goToStep(step.id)"
+              >
+                <span
+                  class="grid size-7 place-items-center rounded-full text-[11px] font-extrabold"
+                  :class="currentStep === step.id ? 'bg-[var(--brand-primary)] text-white' : step.done ? 'bg-emerald-500 text-white' : 'bg-white/10'"
+                >
+                  <Check v-if="step.done && currentStep !== step.id" class="size-4" />
+                  <template v-else>{{ step.id }}</template>
+                </span>
+                {{ step.title }}
+              </button>
+            </li>
+          </ol>
         </div>
       </div>
     </section>
 
-    <section v-else-if="!ticket" class="mx-auto max-w-3xl rounded-lg bg-white p-8 text-center shadow">
-      <h1 class="text-2xl font-black text-sky-950">Rota nao encontrada</h1>
-      <p v-if="error" class="mt-3 rounded bg-amber-50 p-3 text-sm font-bold text-amber-800">{{ error }}</p>
-      <RouterLink class="mt-4 inline-flex font-bold text-sky-600" to="/">Voltar para passagens</RouterLink>
+    <!-- Carregando -->
+    <section v-if="routeLoading" class="relative z-10 mx-auto -mt-16 grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <div class="h-7 w-48 animate-pulse rounded bg-slate-200"></div>
+        <div class="mt-6 grid gap-3">
+          <div v-for="item in 4" :key="item" class="h-12 animate-pulse rounded-xl bg-slate-100"></div>
+        </div>
+      </div>
+      <div class="h-96 animate-pulse rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"></div>
     </section>
 
-    <section v-else class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[0.78fr_1.22fr]">
-      <aside class="h-max rounded-lg bg-white p-5 shadow lg:sticky lg:top-24">
-        <img class="h-56 w-full rounded object-cover" :src="ticket.image" :alt="ticket.boat" />
-        <p class="mt-5 text-sm font-bold uppercase text-sky-500">{{ ticket.type }}</p>
-        <h1 class="mt-1 text-2xl font-black text-sky-950">{{ ticket.origin }} para {{ ticket.destination }}</h1>
-        <p class="mt-2 text-sm font-semibold text-slate-500">{{ ticket.boat }}</p>
+    <!-- Rota não encontrada -->
+    <section v-else-if="!ticket" class="relative z-10 mx-auto -mt-16 max-w-xl px-4 sm:px-6">
+      <div class="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-200">
+        <Ship class="mx-auto size-10 text-slate-300" />
+        <h2 class="mt-3 text-2xl font-extrabold text-slate-900">Viagem não encontrada</h2>
+        <p v-if="error" class="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">{{ error }}</p>
+        <RouterLink class="mt-6 inline-flex h-11 items-center rounded-xl bg-[var(--brand-primary)] px-6 text-sm font-extrabold text-white" :to="{ name: 'filter' }">
+          Ver viagens disponíveis
+        </RouterLink>
+      </div>
+    </section>
 
-        <OperatorCard :ticket="ticket" />
-
-        <div class="mt-5 grid grid-cols-2 gap-3 text-sm font-bold text-slate-600">
-          <span>Partida<br /><strong class="text-sky-950">{{ formatDateBr(ticket.departure) }}</strong></span>
-          <span>Chegada<br /><strong class="text-sky-950">{{ formatDateBr(ticket.arrival) }}</strong></span>
-          <span v-if="ticket.departureTime">Horario partida<br /><strong class="text-sky-950">{{ ticket.departureTime }}</strong></span>
-          <span v-if="ticket.arrivalTime">Horario chegada<br /><strong class="text-sky-950">{{ ticket.arrivalTime }}</strong></span>
-        </div>
-
-        <div class="mt-5 flex gap-2 text-sky-950">
-          <span class="grid size-9 place-items-center rounded-full bg-sky-50"><Bed class="size-4" /></span>
-          <span class="grid size-9 place-items-center rounded-full bg-sky-50"><Utensils class="size-4" /></span>
-          <span class="grid size-9 place-items-center rounded-full bg-sky-50"><Waves class="size-4" /></span>
-        </div>
-
-        <div class="mt-5 rounded border border-slate-200 bg-slate-50 p-4">
-          <p class="text-xs font-bold uppercase text-slate-400">Valor final</p>
-          <p v-if="simulationLoading" class="mt-1 text-sm font-black text-slate-600">Calculando...</p>
-          <p v-else-if="simulatedTotalLabel" class="mt-1 text-2xl font-black text-sky-950">{{ simulatedTotalLabel }}</p>
-          <p v-else class="mt-1 text-sm font-semibold text-slate-600">Preencha os passageiros para simular.</p>
-          <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-black text-sky-950">
-            <UsersRound class="size-4 text-[var(--brand-primary)]" />
-            {{ passengers.length }} passageiro{{ passengers.length === 1 ? '' : 's' }}
-          </p>
-        </div>
-
-        <div class="mt-5 space-y-3 rounded-lg border border-slate-200 p-4">
-          <button
-            v-for="step in stepItems"
-            :key="step.id"
-            type="button"
-            class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-black transition"
-            :class="[
-              currentStep === step.id ? 'bg-sky-50 text-sky-950' : step.done ? 'text-emerald-700' : 'text-slate-500',
-              step.locked ? 'cursor-not-allowed opacity-60' : 'hover:bg-slate-50',
-            ]"
-            :disabled="step.locked"
-            @click="goToStep(step.id)"
-          >
-            <span
-              class="grid size-8 shrink-0 place-items-center rounded-full"
-              :class="currentStep === step.id ? 'bg-[var(--brand-primary)] text-white' : step.done ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
-            >
-              <component :is="step.icon" class="size-4" />
-            </span>
-            <span>{{ step.id }}. {{ step.title }}</span>
-          </button>
-        </div>
-      </aside>
-
-      <div class="space-y-5">
-        <div class="rounded-lg bg-white p-5 shadow">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-sm font-black uppercase text-[var(--brand-primary)]">Checkout</p>
-              <h2 class="text-2xl font-black text-sky-950">Finalizar reserva</h2>
-              <p class="text-sm font-semibold text-slate-500">Etapa {{ currentStep }} de 3</p>
-            </div>
-            <RouterLink class="text-sm font-bold text-sky-600" to="/">Trocar passagem</RouterLink>
-          </div>
-
-          <div class="mt-5 grid gap-2 sm:grid-cols-3">
-            <button
-              v-for="step in stepItems"
-              :key="`top-${step.id}`"
-              type="button"
-              class="flex items-center gap-2 rounded-lg border px-3 py-3 text-left text-xs font-black uppercase transition"
-              :class="currentStep === step.id ? 'border-[var(--brand-primary)] bg-sky-50 text-sky-950' : step.done ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-500'"
-              :disabled="step.locked"
-              @click="goToStep(step.id)"
-            >
-              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white">
-                <component :is="step.icon" class="size-4" />
-              </span>
-              {{ step.title }}
-            </button>
-          </div>
-        </div>
-
+    <section v-else class="relative z-10 mx-auto -mt-16 grid max-w-6xl items-start gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <!-- ===== Coluna das etapas ===== -->
+      <div class="min-w-0 space-y-5">
+        <!-- Etapa 1: identificação -->
         <CheckoutAuthPanel v-if="currentStep === 1 && !isLoggedIn" @authenticated="goToStep(2)" />
 
-        <section v-else-if="currentStep === 1" class="rounded-lg border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-          <div class="flex items-start gap-3">
-            <CheckCircle2 class="mt-1 size-5 text-emerald-700" />
+        <section v-else-if="currentStep === 1" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <div class="flex items-start gap-4">
+            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 class="size-6" />
+            </span>
             <div>
-              <h3 class="text-xl font-black text-emerald-900">Identificacao confirmada</h3>
-              <p class="mt-1 text-sm font-bold text-emerald-700">Voce ja esta logado. Continue para informar os dados do passageiro.</p>
+              <h2 class="text-xl font-extrabold text-slate-900">Você já está identificado</h2>
+              <p class="mt-1 text-sm font-semibold text-slate-500">Continue para informar os dados dos passageiros.</p>
             </div>
           </div>
-          <button class="mt-5 h-12 rounded bg-[var(--brand-primary)] px-6 text-sm font-black uppercase text-white" type="button" @click="goToStep(2)">
+          <button class="mt-6 h-12 rounded-xl bg-[var(--brand-primary)] px-7 text-sm font-extrabold text-white shadow-lg shadow-black/10 transition hover:brightness-95" type="button" @click="goToStep(2)">
             Continuar
           </button>
         </section>
 
-        <form v-if="currentStep === 2" class="rounded-lg bg-white p-5 shadow" @submit.prevent="goToStep(3)">
-          <fieldset class="grid gap-4">
+        <!-- Etapa 2: passageiros e adicionais -->
+        <form v-if="currentStep === 2" class="space-y-5" @submit.prevent="goToStep(3)">
+          <fieldset class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <legend class="text-lg font-black text-sky-950">Passageiros</legend>
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="flex h-10 items-center gap-2 rounded border border-slate-300 px-3 text-sm font-black text-slate-600">
+              <legend class="contents">
+                <span>
+                  <span class="block text-xs font-extrabold uppercase tracking-[.2em] text-[var(--brand-primary)]">Etapa 2</span>
+                  <span class="mt-1 block text-xl font-extrabold text-slate-900">Quem vai viajar</span>
+                </span>
+              </legend>
+              <div class="flex items-center gap-2">
+                <label class="flex h-10 items-center gap-2 rounded-xl bg-slate-50 px-3 text-xs font-bold text-slate-500 ring-1 ring-slate-200">
                   Quantidade
-                  <select class="bg-transparent text-sky-950 outline-none" :value="passengers.length" @change="setPassengerCount($event.target.value)">
+                  <select class="bg-transparent text-sm font-extrabold text-slate-900 outline-none" :value="passengers.length" @change="setPassengerCount($event.target.value)">
                     <option v-for="quantity in 10" :key="quantity" :value="quantity">{{ quantity }}</option>
                   </select>
                 </label>
-                <button
-                  class="inline-flex h-10 items-center gap-2 rounded bg-sky-50 px-4 text-sm font-black text-sky-700"
-                  type="button"
-                  @click="addPassenger"
-                >
+                <button class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-extrabold text-white transition hover:bg-slate-700" type="button" @click="addPassenger">
                   <Plus class="size-4" />
                   Adicionar
                 </button>
               </div>
             </div>
 
-            <div
-              v-for="(item, index) in passengers"
-              :key="index"
-              class="rounded-lg border border-slate-200 bg-white p-4"
-            >
-              <div class="mb-3 flex items-center justify-between gap-3">
-                <p class="inline-flex items-center gap-2 text-sm font-black uppercase text-sky-950">
-                  <UsersRound class="size-4 text-[var(--brand-primary)]" />
-                  Passageiro {{ index + 1 }}
-                </p>
-                <div class="flex items-center gap-2">
-                  <button
-                    v-if="authState.customer"
-                    class="inline-flex h-9 items-center justify-center rounded border border-sky-100 px-3 text-xs font-black text-sky-700 transition hover:bg-sky-50"
-                    type="button"
-                    @click="applyLoggedCustomerToPassenger(index)"
+            <div class="mt-5 grid gap-4">
+              <div v-for="(item, index) in passengers" :key="index" class="rounded-2xl bg-slate-50/70 p-4 ring-1 ring-slate-200 sm:p-5">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <p class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900">
+                    <span class="grid size-8 place-items-center rounded-full bg-[var(--brand-primary)] text-xs text-white">{{ index + 1 }}</span>
+                    {{ item.nome || `Passageiro ${index + 1}` }}
+                  </p>
+                  <div class="flex items-center gap-2">
+                    <button
+                      v-if="authState.customer"
+                      class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-slate-700 ring-1 ring-slate-200 transition hover:ring-slate-300"
+                      type="button"
+                      @click="applyLoggedCustomerToPassenger(index)"
+                    >
+                      <UserRound class="size-4" />
+                      Usar meus dados
+                    </button>
+                    <button
+                      v-if="passengers.length > 1"
+                      class="grid size-9 place-items-center rounded-xl bg-white text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-50"
+                      type="button"
+                      title="Remover passageiro"
+                      @click="removePassenger(index)"
+                    >
+                      <Trash2 class="size-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <label class="grid gap-1.5 sm:col-span-2">
+                    <span class="text-xs font-bold text-slate-500">Nome completo</span>
+                    <input v-model="item.nome" required class="h-12 w-full rounded-xl bg-white px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="Como está no documento" />
+                  </label>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">CPF/CNPJ</span>
+                    <input v-model="item.documento" required class="h-12 rounded-xl bg-white px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" inputmode="numeric" placeholder="000.000.000-00" @input="formatPassengerDocument(index)" />
+                  </label>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">Data de nascimento</span>
+                    <input v-model="item.data_nascimento" required type="date" class="h-12 rounded-xl bg-white px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" />
+                  </label>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">E-mail <span class="font-medium text-slate-400">(opcional)</span></span>
+                    <input v-model="item.email" type="email" class="h-12 rounded-xl bg-white px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="email@exemplo.com" />
+                  </label>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">Telefone <span class="font-medium text-slate-400">(opcional)</span></span>
+                    <input v-model="item.telefone" class="h-12 rounded-xl bg-white px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" inputmode="tel" placeholder="(92) 99999-9999" @input="formatPassengerPhone(index)" />
+                  </label>
+                </div>
+
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <label class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-slate-700 ring-1 transition" :class="item.pcd ? 'ring-2 ring-[var(--brand-primary)]' : 'ring-slate-200'">
+                    <input v-model="item.pcd" type="checkbox" class="size-4 accent-[var(--brand-primary)]" />
+                    Passageiro PCD
+                  </label>
+                  <label
+                    v-if="reservation.suiteId"
+                    class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-slate-700 ring-1 transition"
+                    :class="[item.suite ? 'ring-2 ring-[var(--brand-primary)]' : 'ring-slate-200', !canMarkPassengerAsSuite(item) ? 'cursor-not-allowed opacity-50' : '']"
                   >
-                    Usar meus dados
-                  </button>
-                  <button
-                    v-if="passengers.length > 1"
-                    class="inline-flex size-9 items-center justify-center rounded border border-red-100 text-red-600 transition hover:bg-red-50"
-                    type="button"
-                    title="Remover passageiro"
-                    @click="removePassenger(index)"
-                  >
-                    <Trash2 class="size-4" />
-                  </button>
+                    <input v-model="item.suite" type="checkbox" class="size-4 accent-[var(--brand-primary)]" :disabled="!canMarkPassengerAsSuite(item)" />
+                    Incluso na suíte
+                    <span class="font-semibold text-slate-400">({{ suiteMarkedPassengers }}/{{ suiteIncludedLimit }})</span>
+                  </label>
                 </div>
               </div>
-
-              <p v-if="authState.customer" class="mb-3 rounded bg-sky-50 p-3 text-sm font-bold text-sky-800">
-                Este passageiro e o usuario logado? Clique em "Usar meus dados" para preencher.
-              </p>
-
-              <label class="grid gap-1 text-sm font-bold text-slate-600">
-                Nome completo
-                <input v-model="item.nome" required class="h-11 w-full rounded border border-slate-300 px-3 font-semibold text-slate-800 outline-sky-500" placeholder="Digite o nome completo" />
-              </label>
-              <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                <label class="grid gap-1 text-sm font-bold text-slate-600">
-                  CPF/CNPJ
-                  <input v-model="item.documento" required class="h-11 rounded border border-slate-300 px-3 font-semibold text-slate-800 outline-sky-500" inputmode="numeric" placeholder="000.000.000-00" @input="formatPassengerDocument(index)" />
-                </label>
-                <label class="grid gap-1 text-sm font-bold text-slate-600">
-                  Data de nascimento
-                  <input v-model="item.data_nascimento" required type="date" class="h-11 rounded border border-slate-300 px-3 font-semibold text-slate-800 outline-sky-500" />
-                </label>
-                <label class="grid gap-1 text-sm font-bold text-slate-600">
-                  E-mail
-                  <input v-model="item.email" type="email" class="h-11 rounded border border-slate-300 px-3 font-semibold text-slate-800 outline-sky-500" placeholder="Digite o e-mail" />
-                </label>
-                <label class="grid gap-1 text-sm font-bold text-slate-600">
-                  Telefone
-                  <input v-model="item.telefone" class="h-11 rounded border border-slate-300 px-3 font-semibold text-slate-800 outline-sky-500" inputmode="tel" placeholder="(92) 99999-9999" @input="formatPassengerPhone(index)" />
-                </label>
-              </div>
-              <label class="mt-3 flex items-center gap-2 text-sm font-bold text-slate-600">
-                <input v-model="item.pcd" type="checkbox" class="size-4 accent-sky-500" />
-                Passageiro PCD
-              </label>
-              <label
-                v-if="reservation.suiteId"
-                class="mt-3 flex items-start gap-3 rounded-lg border p-3 text-sm font-bold"
-                :class="item.suite ? 'border-sky-200 bg-sky-50 text-sky-900' : 'border-slate-200 bg-slate-50 text-slate-600'"
-              >
-                <input
-                  v-model="item.suite"
-                  type="checkbox"
-                  class="mt-0.5 size-4 accent-sky-500"
-                  :disabled="!canMarkPassengerAsSuite(item)"
-                />
-                <span>
-                  Passageiro incluso na suite
-                  <span class="block text-xs font-semibold text-slate-500">
-                    {{ suiteMarkedPassengers }} de {{ suiteIncludedLimit }} incluso{{ suiteIncludedLimit === 1 ? '' : 's' }} selecionado{{ suiteMarkedPassengers === 1 ? '' : 's' }}.
-                  </span>
-                </span>
-              </label>
             </div>
           </fieldset>
 
-          <fieldset class="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <legend class="text-lg font-black text-sky-950">Suite e adicionais</legend>
-                <p class="mt-1 text-sm font-semibold text-slate-500">Escolha opcionais para a reserva.</p>
-              </div>
-              <p v-if="loadingOptions" class="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-500">Carregando...</p>
+          <!-- Acomodação -->
+          <fieldset class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <div class="flex items-center justify-between gap-3">
+              <legend class="text-xl font-extrabold text-slate-900">Acomodação</legend>
+              <span v-if="loadingOptions" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">Carregando...</span>
             </div>
 
-            <div class="mt-4">
-              <p class="text-sm font-bold text-slate-600">Suite</p>
-              <div class="mt-2 grid gap-3 sm:grid-cols-2">
-                <label
-                  class="cursor-pointer rounded-lg border bg-white p-4 transition"
-                  :class="!reservation.suiteId ? 'border-[var(--brand-primary)] ring-2 ring-sky-100' : 'border-slate-200 hover:border-sky-200'"
-                >
-                  <input v-model="reservation.suiteId" class="sr-only" type="radio" value="" />
-                  <span class="flex items-start justify-between gap-3">
-                    <span>
-                      <span class="block text-base font-black text-sky-950">Passagem - Rede</span>
-                      <span class="mt-1 block text-xs font-semibold text-slate-500">Reserva somente com passagem.</span>
-                    </span>
-                    <span
-                      class="grid size-5 shrink-0 place-items-center rounded-full border"
-                      :class="!reservation.suiteId ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300'"
-                    >
-                      <span v-if="!reservation.suiteId" class="size-2 rounded-full bg-white"></span>
-                    </span>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label
+                class="relative cursor-pointer rounded-2xl p-4 ring-1 transition"
+                :class="!reservation.suiteId ? 'bg-white ring-2 ring-[var(--brand-primary)]' : 'bg-slate-50 ring-slate-200 hover:ring-slate-300'"
+              >
+                <input v-model="reservation.suiteId" class="sr-only" type="radio" value="" />
+                <span class="flex items-start justify-between gap-3">
+                  <span>
+                    <span class="block text-base font-extrabold text-slate-900">Passagem - Rede</span>
+                    <span class="mt-1 block text-xs font-semibold text-slate-500">Somente a passagem, sem suíte.</span>
                   </span>
-                </label>
+                  <span class="grid size-5 shrink-0 place-items-center rounded-full border-2" :class="!reservation.suiteId ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300'">
+                    <span v-if="!reservation.suiteId" class="size-1.5 rounded-full bg-white"></span>
+                  </span>
+                </span>
+              </label>
 
-                <label
-                  v-for="suite in suites"
-                  :key="suite.id"
-                  class="cursor-pointer rounded-lg border bg-white p-4 transition"
-                  :class="String(reservation.suiteId) === String(suite.id) ? 'border-[var(--brand-primary)] ring-2 ring-sky-100' : 'border-slate-200 hover:border-sky-200'"
-                >
-                  <input v-model="reservation.suiteId" class="sr-only" type="radio" :value="suite.id" />
-                  <span class="flex items-start justify-between gap-3">
-                    <span>
-                      <span class="block text-base font-black text-sky-950">{{ suite.nome }}</span>
-                      <span class="mt-1 block text-xs font-semibold text-slate-500">
-                        Capacidade {{ suite.capacidade_maxima || '-' }}
-                        <template v-if="suite.passageiros_inclusos"> · {{ suite.passageiros_inclusos }} incluso{{ suite.passageiros_inclusos === 1 ? '' : 's' }}</template>
-                      </span>
-                      <span v-if="suite.valor" class="mt-3 inline-flex rounded-full bg-sky-50 px-3 py-1 text-xs font-black text-sky-700">
-                        {{ formatCurrencyValue(suite.valor) }}
-                      </span>
+              <label
+                v-for="suite in suites"
+                :key="suite.id"
+                class="relative cursor-pointer rounded-2xl p-4 ring-1 transition"
+                :class="String(reservation.suiteId) === String(suite.id) ? 'bg-white ring-2 ring-[var(--brand-primary)]' : 'bg-slate-50 ring-slate-200 hover:ring-slate-300'"
+              >
+                <input v-model="reservation.suiteId" class="sr-only" type="radio" :value="suite.id" />
+                <span class="flex items-start justify-between gap-3">
+                  <span>
+                    <span class="flex items-center gap-2 text-base font-extrabold text-slate-900">
+                      <Bed class="size-4 text-[var(--brand-primary)]" />
+                      {{ suite.nome }}
                     </span>
-                    <span
-                      class="grid size-5 shrink-0 place-items-center rounded-full border"
-                      :class="String(reservation.suiteId) === String(suite.id) ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300'"
-                    >
-                      <span v-if="String(reservation.suiteId) === String(suite.id)" class="size-2 rounded-full bg-white"></span>
+                    <span class="mt-1 block text-xs font-semibold text-slate-500">
+                      Até {{ suite.capacidade_maxima || '-' }} pessoa{{ Number(suite.capacidade_maxima) === 1 ? '' : 's' }}
+                      <template v-if="suite.passageiros_inclusos"> · {{ suite.passageiros_inclusos }} incluso{{ suite.passageiros_inclusos === 1 ? '' : 's' }}</template>
                     </span>
+                    <span v-if="suite.valor" class="mt-3 block text-lg font-extrabold text-slate-900">{{ formatCurrencyValue(suite.valor) }}</span>
                   </span>
-                </label>
-              </div>
-              <div v-if="selectedSuite" class="mt-3 rounded-lg border border-sky-100 bg-white p-3 text-sm font-bold text-sky-950">
-                A suite selecionada inclui
-                <strong>{{ suiteIncludedLimit }}</strong>
-                passageiro{{ suiteIncludedLimit === 1 ? '' : 's' }}.
-                Marque nos passageiros quem ficara incluso na suite.
-              </div>
+                  <span class="grid size-5 shrink-0 place-items-center rounded-full border-2" :class="String(reservation.suiteId) === String(suite.id) ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300'">
+                    <span v-if="String(reservation.suiteId) === String(suite.id)" class="size-1.5 rounded-full bg-white"></span>
+                  </span>
+                </span>
+              </label>
             </div>
 
-            <div class="mt-4">
-              <div class="mb-3 flex items-center justify-between gap-3">
-                <p class="text-sm font-black uppercase text-sky-950">Adicionais</p>
-                <span v-if="loadingOptions" class="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-500">
-                  Carregando...
-                </span>
-                <span v-else-if="adicionaisOptions.length" class="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-500">
-                  {{ adicionaisOptions.length }} adicional{{ adicionaisOptions.length === 1 ? '' : 'is' }}
-                </span>
-              </div>
+            <p v-if="selectedSuite" class="mt-3 rounded-xl bg-sky-50 p-3 text-sm font-semibold text-sky-900">
+              Esta suíte inclui <strong>{{ suiteIncludedLimit }}</strong> passageiro{{ suiteIncludedLimit === 1 ? '' : 's' }}.
+              Marque "Incluso na suíte" em quem vai ficar nela.
+            </p>
+          </fieldset>
 
-              <div v-if="!adicionaisOptions.length && !loadingOptions" class="rounded border border-dashed border-slate-300 bg-white p-4 text-sm font-bold text-slate-500">
-                Nenhum adicional disponivel para esta rota.
-              </div>
+          <!-- Adicionais -->
+          <fieldset class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <div class="flex items-center justify-between gap-3">
+              <legend class="text-xl font-extrabold text-slate-900">Adicionais</legend>
+              <span v-if="loadingOptions" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">Carregando...</span>
+              <span v-else-if="adicionaisOptions.length" class="text-xs font-semibold text-slate-400">Opcional</span>
+            </div>
 
-              <div v-else class="grid gap-3 sm:grid-cols-2">
-                <div
-                  v-for="item in adicionaisOptions"
-                  :key="item.id"
-                  class="rounded-lg border bg-white p-4 text-sm font-bold text-slate-600 shadow-sm transition"
-                  :class="isAdicionalSelected(item.id) ? 'border-[var(--brand-primary)] ring-2 ring-sky-100' : 'border-slate-200'"
-                >
-                  <button class="flex w-full items-start justify-between gap-3 text-left" type="button" @click="toggleAdicional(item)">
-                    <span>
-                      <span class="block text-base font-black text-sky-950">{{ item.nome }}</span>
-                      <span v-if="item.descricao" class="mt-1 block text-xs font-semibold text-slate-400">{{ item.descricao }}</span>
-                    </span>
-                    <span
-                      class="grid size-5 shrink-0 place-items-center rounded border"
-                      :class="isAdicionalSelected(item.id) ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300'"
-                    >
-                      <span v-if="isAdicionalSelected(item.id)" class="size-2 rounded bg-white"></span>
-                    </span>
-                  </button>
+            <p v-if="!adicionaisOptions.length && !loadingOptions" class="mt-4 rounded-xl bg-slate-50 p-4 text-sm font-semibold text-slate-500">
+              Nenhum adicional disponível para esta viagem.
+            </p>
 
-                  <span class="mt-3 flex flex-wrap gap-2 text-xs font-black text-slate-500">
-                    <span v-if="item.valor" class="rounded-full bg-sky-50 px-2 py-1 text-sky-700">
-                      {{ formatCurrencyValue(item.valor) }}
-                    </span>
-                    <span class="rounded-full bg-slate-100 px-2 py-1">
-                      Limite {{ item.limite_por_reserva || 9 }}
-                    </span>
+            <div v-else class="mt-4 grid gap-3 sm:grid-cols-2">
+              <div
+                v-for="item in adicionaisOptions"
+                :key="item.id"
+                class="rounded-2xl p-4 ring-1 transition"
+                :class="isAdicionalSelected(item.id) ? 'bg-white ring-2 ring-[var(--brand-primary)]' : 'bg-slate-50 ring-slate-200'"
+              >
+                <button class="flex w-full items-start justify-between gap-3 text-left" type="button" @click="toggleAdicional(item)">
+                  <span class="min-w-0">
+                    <span class="block text-base font-extrabold text-slate-900">{{ item.nome }}</span>
+                    <span v-if="item.descricao" class="mt-1 block text-xs font-semibold text-slate-500">{{ item.descricao }}</span>
+                    <span v-if="item.valor" class="mt-2 block text-sm font-extrabold text-slate-900">{{ formatCurrencyValue(item.valor) }}</span>
                   </span>
+                  <span class="grid size-6 shrink-0 place-items-center rounded-lg border-2 text-white" :class="isAdicionalSelected(item.id) ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300 bg-white'">
+                    <Check v-if="isAdicionalSelected(item.id)" class="size-4" />
+                  </span>
+                </button>
 
-                  <div v-if="isAdicionalSelected(item.id)" class="mt-4 flex items-center justify-between rounded-lg bg-slate-50 p-2">
-                    <span class="text-sm font-black text-sky-950">Quantidade</span>
-                    <div class="flex items-center gap-2">
-                      <button
-                        class="grid size-9 place-items-center rounded border border-slate-300 bg-white text-lg font-black text-sky-950"
-                        type="button"
-                        @click="decrementAdicional(item)"
-                      >
-                        -
-                      </button>
-                      <span class="grid h-9 min-w-10 place-items-center rounded bg-white px-3 text-sm font-black text-sky-950">
-                        {{ reservation.adicionais[item.id] || 0 }}
-                      </span>
-                      <button
-                        class="grid size-9 place-items-center rounded border border-slate-300 bg-white text-lg font-black text-sky-950 disabled:opacity-40"
-                        type="button"
-                        :disabled="Number(reservation.adicionais[item.id] || 0) >= Number(item.limite_por_reserva || 9)"
-                        @click="incrementAdicional(item)"
-                      >
-                        +
-                      </button>
-                    </div>
+                <div v-if="isAdicionalSelected(item.id)" class="mt-4 flex items-center justify-between rounded-xl bg-slate-50 p-2 pl-3">
+                  <span class="text-xs font-bold text-slate-500">Quantidade <span class="text-slate-400">(máx. {{ item.limite_por_reserva || 9 }})</span></span>
+                  <div class="flex items-center gap-1.5">
+                    <button class="grid size-9 place-items-center rounded-lg bg-white text-lg font-extrabold text-slate-900 ring-1 ring-slate-200" type="button" aria-label="Diminuir" @click="decrementAdicional(item)">−</button>
+                    <span class="grid h-9 min-w-9 place-items-center text-sm font-extrabold text-slate-900">{{ reservation.adicionais[item.id] || 0 }}</span>
+                    <button
+                      class="grid size-9 place-items-center rounded-lg bg-white text-lg font-extrabold text-slate-900 ring-1 ring-slate-200 disabled:opacity-40"
+                      type="button"
+                      aria-label="Aumentar"
+                      :disabled="Number(reservation.adicionais[item.id] || 0) >= Number(item.limite_por_reserva || 9)"
+                      @click="incrementAdicional(item)"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
           </fieldset>
 
-          <section class="mt-6 rounded-lg border border-sky-100 bg-sky-50 p-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p class="text-xs font-black uppercase text-sky-700">Previa da reserva</p>
-                <p v-if="simulationLoading" class="mt-1 text-lg font-black text-slate-600">Calculando...</p>
-                <p v-else-if="simulatedTotalLabel" class="mt-1 text-2xl font-black text-sky-950">{{ simulatedTotalLabel }}</p>
-                <p v-else class="mt-1 text-sm font-semibold text-slate-500">
-                  Preencha nome, CPF/CNPJ e data de nascimento para simular.
-                </p>
-              </div>
-              <span class="rounded-full bg-white px-3 py-1 text-xs font-black text-sky-950 shadow-sm">
-                {{ passengers.length }} passageiro{{ passengers.length === 1 ? '' : 's' }}
-              </span>
-            </div>
-            <p v-if="simulationError" class="mt-3 rounded bg-amber-50 p-3 text-sm font-bold text-amber-800">
-              {{ simulationError }}
-            </p>
-          </section>
-
-          <section class="mt-5 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-100">
-            <div class="border-b border-slate-200 pb-3">
-              <h3 class="text-sm font-black text-sky-950">Avisos da reserva</h3>
-            </div>
-
-            <div class="mt-4 space-y-4 text-xs font-semibold leading-relaxed text-amber-800">
+          <!-- Avisos e termos -->
+          <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <h3 class="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <ShieldCheck class="size-4 text-amber-500" />
+              Avisos importantes
+            </h3>
+            <div class="mt-3 space-y-3 rounded-xl bg-amber-50/70 p-4 text-xs font-semibold leading-relaxed text-amber-900">
               <p v-for="(item, index) in noticeItems" :key="index">
                 <strong v-if="item.title">{{ item.title }}</strong>
                 {{ item.body }}
               </p>
             </div>
+
+            <label class="mt-4 flex cursor-pointer items-start gap-3 rounded-xl p-1">
+              <input v-model="termsAccepted" class="sr-only" type="checkbox" />
+              <span class="relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full transition" :class="termsAccepted ? 'bg-[var(--brand-primary)]' : 'bg-slate-300'">
+                <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all" :class="termsAccepted ? 'left-[22px]' : 'left-0.5'"></span>
+              </span>
+              <span class="text-sm font-semibold text-slate-600">
+                Li e aceito os
+                <RouterLink class="font-bold text-slate-900 underline" :to="{ name: 'terms' }" target="_blank" rel="noreferrer">termos de uso</RouterLink>
+                e a
+                <RouterLink class="font-bold text-slate-900 underline" :to="{ name: 'privacy' }" target="_blank" rel="noreferrer">política de privacidade</RouterLink>.
+              </span>
+            </label>
           </section>
 
-          <section class="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-            <div class="flex items-start gap-3">
-              <label class="mt-0.5 inline-flex cursor-pointer items-center">
-                <input v-model="termsAccepted" class="sr-only" type="checkbox" />
-                <span
-                  class="relative inline-flex h-7 w-12 rounded-full transition"
-                  :class="termsAccepted ? 'bg-[var(--brand-primary)]' : 'bg-slate-300'"
-                >
-                  <span
-                    class="absolute top-1 grid size-5 place-items-center rounded-full bg-white shadow transition"
-                    :class="termsAccepted ? 'left-6' : 'left-1'"
-                  ></span>
-                </span>
-              </label>
+          <p v-if="simulationError" class="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800 ring-1 ring-amber-200">{{ simulationError }}</p>
+          <p v-if="stepError" class="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800 ring-1 ring-amber-200">{{ stepError }}</p>
 
-              <div class="min-w-0 flex-1 text-sm font-semibold text-slate-600">
-                <p>
-                  Li e aceito os
-                  <RouterLink class="font-black text-[var(--brand-primary)] underline" :to="{ name: 'terms' }" target="_blank" rel="noreferrer">
-                    termos de uso
-                  </RouterLink>
-                  e
-                  <RouterLink class="font-black text-[var(--brand-primary)] underline" :to="{ name: 'privacy' }" target="_blank" rel="noreferrer">
-                    politica de privacidade
-                  </RouterLink>
-                  .
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <p v-if="stepError" class="mt-5 rounded bg-amber-50 p-3 text-sm font-bold text-amber-800">{{ stepError }}</p>
-
-          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <button class="h-11 rounded border border-slate-300 px-5 text-sm font-black text-slate-600" type="button" @click="goToStep(1)">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button class="h-12 rounded-xl px-5 text-sm font-bold text-slate-600 ring-1 ring-slate-300 transition hover:bg-white" type="button" @click="goToStep(1)">
               Voltar
             </button>
-            <button class="h-11 rounded bg-[var(--brand-primary)] px-6 text-sm font-black uppercase text-white disabled:bg-slate-300" type="submit" :disabled="!termsAccepted">
+            <button class="inline-flex h-12 items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-7 text-sm font-extrabold text-white shadow-lg shadow-black/10 transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50" type="submit" :disabled="!termsAccepted">
               Continuar para pagamento
+              <ArrowRight class="size-4" />
             </button>
           </div>
         </form>
 
-        <form v-if="currentStep === 3" class="rounded-lg bg-white p-5 shadow" @submit.prevent="submitReservation">
-          <fieldset>
-            <legend class="mb-3 text-lg font-black text-sky-950">Pagamento</legend>
-            <div class="grid gap-2" :class="allowedPaymentMethods.length > 1 ? 'sm:grid-cols-2' : ''">
+        <!-- Etapa 3: pagamento -->
+        <form v-if="currentStep === 3" class="space-y-5" @submit.prevent="submitReservation">
+          <fieldset class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <legend class="contents">
+              <span class="block text-xs font-extrabold uppercase tracking-[.2em] text-[var(--brand-primary)]">Etapa 3</span>
+              <span class="mt-1 block text-xl font-extrabold text-slate-900">Como você quer pagar?</span>
+            </legend>
+            <div class="mt-4 grid gap-3" :class="allowedPaymentMethods.length > 1 ? 'sm:grid-cols-2' : ''">
               <label
                 v-for="method in allowedPaymentMethods"
                 :key="method.value"
-                class="flex cursor-pointer items-center justify-center gap-2 rounded border p-3 text-sm font-black"
-                :class="reservation.paymentMethod === method.value ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-500'"
+                class="flex cursor-pointer items-center gap-3 rounded-2xl p-4 ring-1 transition"
+                :class="reservation.paymentMethod === method.value ? 'bg-white ring-2 ring-[var(--brand-primary)]' : 'bg-slate-50 ring-slate-200 hover:ring-slate-300'"
               >
                 <input v-model="reservation.paymentMethod" class="sr-only" type="radio" :value="method.value" />
-                <component :is="method.icon" class="size-4" />
-                {{ method.label }}
+                <span class="grid size-10 place-items-center rounded-xl" :class="reservation.paymentMethod === method.value ? 'bg-[var(--brand-primary)] text-white' : 'bg-white text-slate-500 ring-1 ring-slate-200'">
+                  <component :is="method.icon" class="size-5" />
+                </span>
+                <span class="flex-1 text-sm font-extrabold text-slate-900">{{ method.label }}</span>
+                <span class="grid size-5 place-items-center rounded-full border-2" :class="reservation.paymentMethod === method.value ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]' : 'border-slate-300'">
+                  <span v-if="reservation.paymentMethod === method.value" class="size-1.5 rounded-full bg-white"></span>
+                </span>
               </label>
             </div>
-            <p v-if="allowedPaymentMethods.length === 1" class="mt-2 text-xs font-semibold text-slate-500">
+            <p v-if="allowedPaymentMethods.length === 1" class="mt-3 text-xs font-semibold text-slate-500">
               Este site aceita somente pagamento via {{ allowedPaymentMethods[0].label }}.
             </p>
           </fieldset>
 
-          <section v-if="reservation.paymentMethod === 'CREDIT_CARD'" class="mt-5 rounded-lg border border-slate-200 bg-white p-5">
-            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p class="text-sm font-black uppercase text-slate-500">Cartao de credito</p>
-                <p class="mt-1 text-sm font-semibold text-slate-500">Informe os dados para gerar a cobranca com seguranca.</p>
-              </div>
-              <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700">
-                <LockKeyhole class="size-4" />
-                Dados nao salvos no frontend
-              </span>
-            </div>
-
-            <div class="mb-6 rounded-lg bg-[var(--brand-secondary)] p-4 text-white">
-              <div class="flex flex-wrap items-center justify-between gap-4">
-                <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-black uppercase">
-                  <CreditCard class="size-4" />
-                  {{ cardBrandLabel }}
-                </span>
-                <ShieldCheck class="size-5 text-sky-100" />
-              </div>
-              <p class="mt-5 text-lg font-black tracking-[0.16em] sm:text-xl">{{ cardPreviewNumber }}</p>
-              <div class="mt-5 grid gap-3 text-xs font-black uppercase text-white/70 sm:grid-cols-[1fr_auto]">
-                <span>
-                  Nome impresso
-                  <strong class="mt-1 block truncate text-sm text-white">{{ card.holder_name || 'NOME DO TITULAR' }}</strong>
-                </span>
-                <span class="sm:text-right">
-                  Validade
-                  <strong class="mt-1 block text-sm text-white">{{ cardExpiryPreview }}</strong>
-                </span>
-              </div>
-            </div>
-
-            <div class="grid gap-6">
-              <div>
-                <p class="text-sm font-black uppercase text-slate-500">Dados do cartao</p>
-                <div class="mt-3 grid gap-4 md:grid-cols-2">
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    Nome impresso no cartao
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <UserRound class="size-4 text-slate-400" />
-                      <input v-model="card.holder_name" required class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" autocomplete="cc-name" placeholder="JOAO SILVA" />
-                    </span>
+          <section v-if="reservation.paymentMethod === 'CREDIT_CARD'" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_260px]">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <p class="text-sm font-extrabold text-slate-900 sm:col-span-2">Dados do cartão</p>
+                <label class="grid gap-1.5 sm:col-span-2">
+                  <span class="text-xs font-bold text-slate-500">Número do cartão</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <CreditCard class="size-4 text-slate-400" />
+                    <input v-model="card.number" required class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" autocomplete="cc-number" inputmode="numeric" placeholder="0000 0000 0000 0000" @input="card.number = formatCardNumber(card.number)" />
+                  </span>
+                </label>
+                <label class="grid gap-1.5 sm:col-span-2">
+                  <span class="text-xs font-bold text-slate-500">Nome impresso no cartão</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <UserRound class="size-4 text-slate-400" />
+                    <input v-model="card.holder_name" required class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" autocomplete="cc-name" placeholder="JOÃO SILVA" />
+                  </span>
+                </label>
+                <div class="grid grid-cols-3 gap-3 sm:col-span-2">
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">Mês</span>
+                    <input v-model="card.expiry_month" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" autocomplete="cc-exp-month" inputmode="numeric" placeholder="MM" @input="card.expiry_month = formatExpiryMonth(card.expiry_month)" />
                   </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    Numero do cartao
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <CreditCard class="size-4 text-slate-400" />
-                      <input v-model="card.number" required class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" autocomplete="cc-number" inputmode="numeric" placeholder="0000 0000 0000 0000" @input="card.number = formatCardNumber(card.number)" />
-                    </span>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">Ano</span>
+                    <input v-model="card.expiry_year" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" autocomplete="cc-exp-year" inputmode="numeric" placeholder="AAAA" @input="card.expiry_year = formatExpiryYear(card.expiry_year)" />
                   </label>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">CVV</span>
+                    <input v-model="card.ccv" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" autocomplete="cc-csc" inputmode="numeric" placeholder="123" @input="card.ccv = formatCvv(card.ccv)" />
+                  </label>
+                </div>
+              </div>
 
-                  <div class="grid gap-3 sm:grid-cols-3 md:col-span-2">
-                    <label class="grid gap-1 text-sm font-bold text-slate-600">
-                      Mes
-                      <input v-model="card.expiry_month" required class="h-12 rounded border border-slate-300 bg-white px-3 outline-sky-500" autocomplete="cc-exp-month" inputmode="numeric" placeholder="MM" @input="card.expiry_month = formatExpiryMonth(card.expiry_month)" />
-                    </label>
-                    <label class="grid gap-1 text-sm font-bold text-slate-600">
-                      Ano
-                      <input v-model="card.expiry_year" required class="h-12 rounded border border-slate-300 bg-white px-3 outline-sky-500" autocomplete="cc-exp-year" inputmode="numeric" placeholder="AAAA" @input="card.expiry_year = formatExpiryYear(card.expiry_year)" />
-                    </label>
-                    <label class="grid gap-1 text-sm font-bold text-slate-600">
-                      CVV
-                      <input v-model="card.ccv" required class="h-12 rounded border border-slate-300 bg-white px-3 outline-sky-500" autocomplete="cc-csc" inputmode="numeric" placeholder="123" @input="card.ccv = formatCvv(card.ccv)" />
-                    </label>
+              <div class="order-first md:order-none">
+                <div class="relative aspect-[1.6/1] overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-5 text-white shadow-xl">
+                  <div class="absolute -right-10 -top-10 size-40 rounded-full bg-[var(--brand-primary)] opacity-40 blur-2xl"></div>
+                  <div class="relative flex h-full flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold uppercase tracking-wider">{{ cardBrandLabel }}</span>
+                      <ShieldCheck class="size-5 text-white/70" />
+                    </div>
+                    <p class="text-base font-bold tracking-[0.14em]">{{ cardPreviewNumber }}</p>
+                    <div class="flex items-end justify-between gap-3 text-[10px] font-bold uppercase text-white/60">
+                      <span class="min-w-0">Titular<strong class="block truncate text-xs text-white">{{ card.holder_name || 'NOME DO TITULAR' }}</strong></span>
+                      <span class="text-right">Validade<strong class="block text-xs text-white">{{ cardExpiryPreview }}</strong></span>
+                    </div>
                   </div>
                 </div>
+                <p class="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500">
+                  <LockKeyhole class="size-3.5 text-emerald-500" />
+                  Dados enviados direto para a cobrança
+                </p>
               </div>
+            </div>
 
-              <div class="border-t border-slate-200 pt-5">
-                <p class="text-sm font-black uppercase text-slate-500">Titular da cobranca</p>
-                <div class="mt-3 grid gap-4 md:grid-cols-2">
-                  <label class="grid gap-1 text-sm font-bold text-slate-600 md:col-span-2">
-                    Nome completo
-                    <input v-model="holder.name" required class="h-12 rounded border border-slate-300 bg-white px-3 outline-sky-500" placeholder="Nome do titular" />
+            <div class="mt-6 border-t border-slate-100 pt-6">
+              <p class="text-sm font-extrabold text-slate-900">Titular da cobrança</p>
+              <div class="mt-3 grid gap-3 md:grid-cols-2">
+                <label class="grid gap-1.5 md:col-span-2">
+                  <span class="text-xs font-bold text-slate-500">Nome completo</span>
+                  <input v-model="holder.name" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="Nome do titular" />
+                </label>
+                <label class="grid gap-1.5">
+                  <span class="text-xs font-bold text-slate-500">E-mail</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <Mail class="size-4 text-slate-400" />
+                    <input v-model="holder.email" required type="email" class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" placeholder="email@exemplo.com" />
+                  </span>
+                </label>
+                <label class="grid gap-1.5">
+                  <span class="text-xs font-bold text-slate-500">CPF/CNPJ</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <BadgeCheck class="size-4 text-slate-400" />
+                    <input v-model="holder.cpf_cnpj" required class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" inputmode="numeric" placeholder="000.000.000-00" @input="holder.cpf_cnpj = formatCpfCnpj(holder.cpf_cnpj)" />
+                  </span>
+                </label>
+                <label class="grid gap-1.5">
+                  <span class="text-xs font-bold text-slate-500">CEP</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <MapPin class="size-4 text-slate-400" />
+                    <input v-model="holder.postal_code" required class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" inputmode="numeric" placeholder="00000-000" @input="holder.postal_code = formatCep(holder.postal_code)" />
+                  </span>
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">Número</span>
+                    <input v-model="holder.address_number" required class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" inputmode="numeric" placeholder="100" @input="holder.address_number = formatAddressNumber(holder.address_number)" />
                   </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    E-mail
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <Mail class="size-4 text-slate-400" />
-                      <input v-model="holder.email" required type="email" class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" placeholder="email@exemplo.com" />
-                    </span>
-                  </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    CPF/CNPJ
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <BadgeCheck class="size-4 text-slate-400" />
-                      <input v-model="holder.cpf_cnpj" required class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" inputmode="numeric" placeholder="000.000.000-00" @input="holder.cpf_cnpj = formatCpfCnpj(holder.cpf_cnpj)" />
-                    </span>
-                  </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    CEP
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <MapPin class="size-4 text-slate-400" />
-                      <input v-model="holder.postal_code" required class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" inputmode="numeric" placeholder="00000-000" @input="holder.postal_code = formatCep(holder.postal_code)" />
-                    </span>
-                  </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    Numero
-                    <input v-model="holder.address_number" required class="h-12 rounded border border-slate-300 bg-white px-3 outline-sky-500" inputmode="numeric" placeholder="100" @input="holder.address_number = formatAddressNumber(holder.address_number)" />
-                  </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    Complemento
-                    <input v-model="holder.address_complement" class="h-12 rounded border border-slate-300 bg-white px-3 outline-sky-500" placeholder="Apto, bloco, referencia" />
-                  </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    Telefone
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <Phone class="size-4 text-slate-400" />
-                      <input v-model="holder.phone" required class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" inputmode="tel" placeholder="(92) 99999-9999" @input="holder.phone = formatPhone(holder.phone)" />
-                    </span>
-                  </label>
-
-                  <label class="grid gap-1 text-sm font-bold text-slate-600">
-                    Celular
-                    <span class="flex h-12 items-center gap-3 rounded border border-slate-300 bg-white px-3 focus-within:border-[var(--brand-primary)] focus-within:ring-4 focus-within:ring-sky-100">
-                      <Phone class="size-4 text-slate-400" />
-                      <input v-model="holder.mobile_phone" required class="h-full min-w-0 flex-1 border-0 bg-transparent p-0 outline-none" inputmode="tel" placeholder="(92) 99999-9999" @input="holder.mobile_phone = formatPhone(holder.mobile_phone)" />
-                    </span>
+                  <label class="grid gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">Complemento</span>
+                    <input v-model="holder.address_complement" class="h-12 rounded-xl bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none ring-1 ring-slate-200 transition focus:ring-2 focus:ring-[var(--brand-primary)]" placeholder="Apto, bloco" />
                   </label>
                 </div>
+                <label class="grid gap-1.5">
+                  <span class="text-xs font-bold text-slate-500">Telefone</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <Phone class="size-4 text-slate-400" />
+                    <input v-model="holder.phone" required class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" inputmode="tel" placeholder="(92) 99999-9999" @input="holder.phone = formatPhone(holder.phone)" />
+                  </span>
+                </label>
+                <label class="grid gap-1.5">
+                  <span class="text-xs font-bold text-slate-500">Celular</span>
+                  <span class="flex h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+                    <Phone class="size-4 text-slate-400" />
+                    <input v-model="holder.mobile_phone" required class="h-full min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none" inputmode="tel" placeholder="(92) 99999-9999" @input="holder.mobile_phone = formatPhone(holder.mobile_phone)" />
+                  </span>
+                </label>
               </div>
             </div>
           </section>
 
-          <section class="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p class="text-sm font-black text-sky-950">Resumo</p>
-            <div class="mt-3 grid gap-2 text-sm font-bold text-slate-600 sm:grid-cols-2">
-              <span>Passageiros<br /><strong class="text-sky-950">{{ passengers.length }}</strong></span>
-              <span>Pagamento<br /><strong class="text-sky-950">{{ reservation.paymentMethod === 'PIX' ? 'PIX' : 'Cartao' }}</strong></span>
-              <span v-if="ticketOperator">Vendido por<br /><strong class="text-sky-950">{{ ticketOperator.name }}</strong></span>
-              <span>
-                Valor<br />
-                <strong class="text-sky-950">
-                  {{ simulationLoading ? 'Calculando...' : simulatedTotalLabel || 'Calculado ao criar reserva' }}
-                </strong>
-              </span>
-            </div>
-            <div class="mt-4 grid gap-2">
-              <div
-                v-for="(item, index) in passengers"
-                :key="`summary-${index}`"
-                class="rounded border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600"
-              >
-                Passageiro {{ index + 1 }}:
-                <strong class="text-sky-950">{{ item.nome }}</strong>
-                <span class="text-slate-400"> - {{ item.documento }}</span>
+          <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+            <p class="text-sm font-extrabold text-slate-900">Passageiros desta reserva</p>
+            <ul class="mt-3 divide-y divide-slate-100">
+              <li v-for="(item, index) in passengers" :key="`summary-${index}`" class="flex items-center gap-3 py-2.5 text-sm">
+                <span class="grid size-7 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-extrabold text-slate-600">{{ index + 1 }}</span>
+                <span class="min-w-0 flex-1 truncate font-bold text-slate-900">{{ item.nome }}</span>
+                <span class="shrink-0 text-xs font-semibold text-slate-400">{{ item.documento }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section v-if="result" class="rounded-2xl bg-emerald-50 p-5 ring-1 ring-emerald-200 sm:p-6">
+            <p class="flex items-center gap-2 text-lg font-extrabold text-emerald-900">
+              <CheckCircle2 class="size-6 text-emerald-600" />
+              Reserva criada com sucesso!
+            </p>
+            <p v-if="result.valor_total" class="mt-1 text-sm font-bold text-emerald-800">Valor total: R$ {{ result.valor_total }}</p>
+            <div v-if="result.qr_code_pix || result.code_pix" class="mt-4 grid items-center gap-4 rounded-2xl bg-white p-4 sm:grid-cols-[auto_minmax(0,1fr)]">
+              <img v-if="result.qr_code_pix" class="size-44 rounded-xl object-contain" :src="`data:image/png;base64,${result.qr_code_pix}`" alt="QR Code PIX" />
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-slate-900">Pague com PIX</p>
+                <p class="mt-1 text-xs font-semibold text-slate-500">Escaneie o QR Code ou copie o código abaixo no app do seu banco.</p>
+                <p v-if="result.code_pix" class="mt-3 break-all rounded-xl bg-slate-50 p-3 text-xs font-medium text-slate-700 ring-1 ring-slate-200">{{ result.code_pix }}</p>
               </div>
             </div>
+            <div class="mt-4 flex flex-wrap gap-2 text-sm font-bold">
+              <a v-if="result.link_cobranca" class="rounded-xl bg-white px-4 py-2.5 text-slate-900 ring-1 ring-emerald-200 transition hover:ring-emerald-300" :href="result.link_cobranca" target="_blank" rel="noreferrer">Abrir cobrança</a>
+              <a v-if="result.link_reserva" class="rounded-xl bg-white px-4 py-2.5 text-slate-900 ring-1 ring-emerald-200 transition hover:ring-emerald-300" :href="result.link_reserva" target="_blank" rel="noreferrer">Abrir reserva</a>
+              <RouterLink class="rounded-xl bg-emerald-600 px-4 py-2.5 text-white transition hover:bg-emerald-700" :to="{ name: 'customer-reservations' }">Ver minhas reservas</RouterLink>
+            </div>
           </section>
 
-          <section v-if="result" class="mt-6 rounded border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">
-            <p>Reserva criada com sucesso.</p>
-            <p v-if="result.valor_total" class="mt-1">Valor total: R$ {{ result.valor_total }}</p>
-            <a v-if="result.link_cobranca" class="mt-2 inline-flex text-sky-700 underline" :href="result.link_cobranca" target="_blank" rel="noreferrer">Abrir cobranca</a>
-            <a v-if="result.link_reserva" class="mt-2 inline-flex text-sky-700 underline" :href="result.link_reserva" target="_blank" rel="noreferrer">Abrir reserva</a>
-            <RouterLink class="mt-2 inline-flex text-sky-700 underline" :to="{ name: 'customer-reservations' }">Ver minhas reservas</RouterLink>
-            <p v-if="result.code_pix" class="mt-3 break-all rounded bg-white p-3 text-xs text-slate-700">{{ result.code_pix }}</p>
-            <img v-if="result.qr_code_pix" class="mt-3 size-44 rounded bg-white object-contain p-2" :src="`data:image/png;base64,${result.qr_code_pix}`" alt="QR Code PIX" />
-          </section>
+          <p v-if="error" class="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-700 ring-1 ring-rose-200">{{ error }}</p>
 
-          <p v-if="error" class="mt-5 rounded bg-red-50 p-3 text-sm font-bold text-red-700">{{ error }}</p>
-
-          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <button class="h-11 rounded border border-slate-300 px-5 text-sm font-black text-slate-600" type="button" @click="goToStep(2)">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button class="h-12 rounded-xl px-5 text-sm font-bold text-slate-600 ring-1 ring-slate-300 transition hover:bg-white" type="button" @click="goToStep(2)">
               Voltar
             </button>
-            <button class="flex h-12 items-center justify-center gap-2 rounded bg-[var(--brand-primary)] px-6 text-sm font-black uppercase text-white disabled:bg-slate-300" :disabled="submitting || !termsAccepted">
-              <Ship class="size-4" />
-              {{ submitting ? 'Criando reserva...' : 'Criar reserva' }}
+            <button class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-7 text-sm font-extrabold text-white shadow-lg shadow-black/10 transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50" :disabled="submitting || !termsAccepted">
+              <LockKeyhole class="size-4" />
+              {{ submitting ? 'Criando reserva...' : 'Confirmar reserva' }}
             </button>
           </div>
         </form>
       </div>
+
+      <!-- ===== Resumo fixo ===== -->
+      <aside class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 lg:sticky lg:top-24">
+        <div class="relative h-40">
+          <img class="size-full object-cover" :src="ticket.image" :alt="ticket.boat" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+          <p class="absolute bottom-3 left-4 right-4 truncate text-xs font-bold text-white/90">{{ ticket.boat }}</p>
+        </div>
+
+        <div class="p-5">
+          <p class="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Sua viagem</p>
+          <div class="mt-2 flex items-center gap-2 text-lg font-extrabold text-slate-900">
+            <span class="truncate">{{ ticket.origin }}</span>
+            <span class="h-px min-w-6 flex-1 border-t border-dashed border-slate-300"></span>
+            <span class="truncate">{{ ticket.destination }}</span>
+          </div>
+
+          <dl class="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs">
+            <div>
+              <dt class="font-bold text-slate-400">Partida</dt>
+              <dd class="mt-0.5 font-extrabold text-slate-900">{{ formatDateBr(ticket.departure) }}</dd>
+              <dd v-if="ticket.departureTime" class="font-semibold text-slate-500">{{ String(ticket.departureTime).slice(0, 5) }}</dd>
+            </div>
+            <div v-if="ticket.arrival || ticket.arrivalTime">
+              <dt class="font-bold text-slate-400">Chegada</dt>
+              <dd class="mt-0.5 font-extrabold text-slate-900">{{ formatDateBr(ticket.arrival) }}</dd>
+              <dd v-if="ticket.arrivalTime" class="font-semibold text-slate-500">{{ String(ticket.arrivalTime).slice(0, 5) }}</dd>
+            </div>
+          </dl>
+
+          <OperatorCard compact :ticket="ticket" />
+
+          <div class="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
+            <div class="flex items-center justify-between font-semibold text-slate-500">
+              <span class="flex items-center gap-1.5"><UsersRound class="size-4" /> Passageiros</span>
+              <span class="font-bold text-slate-900">{{ passengers.length }}</span>
+            </div>
+            <div v-if="selectedSuite" class="flex items-center justify-between font-semibold text-slate-500">
+              <span class="flex items-center gap-1.5"><Bed class="size-4" /> Suíte</span>
+              <span class="truncate pl-3 font-bold text-slate-900">{{ selectedSuite.nome }}</span>
+            </div>
+            <div v-if="currentStep === 3" class="flex items-center justify-between font-semibold text-slate-500">
+              <span>Pagamento</span>
+              <span class="font-bold text-slate-900">{{ reservation.paymentMethod === 'PIX' ? 'PIX' : 'Cartão' }}</span>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded-xl bg-slate-900 p-4 text-white">
+            <p class="text-[10px] font-extrabold uppercase tracking-[.2em] text-white/50">Total</p>
+            <p v-if="simulationLoading" class="mt-1 text-lg font-extrabold text-white/70">Calculando...</p>
+            <p v-else-if="simulatedTotalLabel" class="mt-1 text-3xl font-extrabold tracking-tight">{{ simulatedTotalLabel }}</p>
+            <p v-else class="mt-1 text-xs font-semibold text-white/70">Preencha nome, CPF e nascimento dos passageiros para ver o valor.</p>
+          </div>
+
+          <p class="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-400">
+            <LockKeyhole class="size-3.5 text-emerald-500" />
+            Compra 100% segura
+          </p>
+        </div>
+      </aside>
     </section>
   </main>
 </template>
