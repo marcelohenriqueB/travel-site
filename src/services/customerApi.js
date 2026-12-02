@@ -233,11 +233,11 @@ export function buildReservationPayload({ ticket, trip, passenger, passengers, s
 
 export async function listPublicidades(params = {}) {
   const search = new URLSearchParams(params).toString()
-  return apiRequest(`/api/publicidades/${search ? `?${search}` : ''}`)
+  return apiRequest(`/api/site/destaques/${search ? `?${search}` : ''}`)
 }
 
 export function registerPublicidadeClick(id) {
-  const url = getApiUrl(`/api/publicidades/${id}/clique/`)
+  const url = getApiUrl(`/api/site/destaques/${id}/acesso/`)
   // sendBeacon garante o registro mesmo quando o link abre na mesma aba
   if (navigator.sendBeacon && navigator.sendBeacon(url)) {
     return

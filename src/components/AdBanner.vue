@@ -108,7 +108,7 @@ onBeforeUnmount(pararAutoplay)
     class="relative"
     :class="variant === 'contained' ? 'mx-auto max-w-6xl px-4 sm:px-6' : ''"
     aria-roledescription="carrossel"
-    aria-label="Publicidade"
+    aria-label="Destaques"
     @mouseenter="pararAutoplay"
     @mouseleave="iniciarAutoplay"
   >

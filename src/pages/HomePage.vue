@@ -311,7 +311,8 @@ async function submitHomeSearch() {
             <span v-else class="grid size-16 shrink-0 place-items-center rounded-2xl bg-[var(--brand-primary)] text-2xl font-extrabold text-white shadow-lg">{{ empresa.name.charAt(0).toUpperCase() }}</span>
             <div class="min-w-0">
               <p class="truncate text-xl font-extrabold text-slate-900">{{ empresa.name }}</p>
-              <p class="text-sm font-semibold text-slate-500">{{ empresa.total }} rota{{ empresa.total === 1 ? '' : 's' }} disponíve{{ empresa.total === 1 ? 'l' : 'is' }}</p>
+              <p v-if="loadingRoutes && !empresa.total" class="mt-1 h-4 w-28 animate-pulse rounded bg-slate-200"></p>
+              <p v-else class="text-sm font-semibold text-slate-500">{{ empresa.total }} rota{{ empresa.total === 1 ? '' : 's' }} disponíve{{ empresa.total === 1 ? 'l' : 'is' }}</p>
             </div>
           </div>
           <div class="relative mt-6 flex items-end justify-between gap-3">
