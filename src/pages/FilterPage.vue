@@ -53,6 +53,16 @@ function empresaDoTicket(ticket) {
 
 const empresasFiltro = computed(() => {
   const mapa = new Map()
+  // Todas as empresas vendidas no site aparecem, mesmo sem viagem na data
+  const client = tenantState.client
+  const parceiras = Array.isArray(client.operadores) ? client.operadores : []
+  if (!parceiras.length || client.vende_proprios_dados) {
+    const propria = { uid: client.uid || tenantState.clientUid, name: client.name || client.site_titulo || '', logo: client.logo || '' }
+    if (propria.uid) mapa.set(propria.uid, { ...propria, total: 0, menorPreco: null })
+  }
+  parceiras.forEach((empresa) => {
+    if (empresa?.uid) mapa.set(empresa.uid, { uid: empresa.uid, name: empresa.name || '', logo: empresa.logo || '', total: 0, menorPreco: null })
+  })
   visibleTickets.value.forEach((ticket) => {
     const empresa = empresaDoTicket(ticket)
     if (!empresa.uid) return
@@ -351,7 +361,9 @@ async function fetchRoutes() {
                 :key="empresa.uid"
                 type="button"
                 class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
-                :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white shadow-lg' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white shadow-lg' : empresa.total ? 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300' : 'cursor-not-allowed bg-white/60 text-slate-400 ring-1 ring-dashed ring-slate-200'"
+                :disabled="!empresa.total && empresaFiltro !== empresa.uid"
+                :title="empresa.total ? '' : 'Sem viagens nesta data'"
                 @click="empresaFiltro = empresa.uid"
               >
                 <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-10 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-slate-100" />
@@ -359,7 +371,8 @@ async function fetchRoutes() {
                 <span class="min-w-0">
                   <span class="block max-w-52 truncate text-sm font-extrabold">{{ empresa.name }}</span>
                   <span class="block text-xs font-semibold opacity-70">
-                    {{ empresa.total }} viage{{ empresa.total === 1 ? 'm' : 'ns' }}<template v-if="empresa.menorPreco"> · a partir de {{ formatarPreco(empresa.menorPreco) }}</template>
+                    <template v-if="!empresa.total">Sem viagens nesta data</template>
+                    <template v-else>{{ empresa.total }} viage{{ empresa.total === 1 ? 'm' : 'ns' }}<template v-if="empresa.menorPreco"> · a partir de {{ formatarPreco(empresa.menorPreco) }}</template></template>
                   </span>
                 </span>
               </button>
