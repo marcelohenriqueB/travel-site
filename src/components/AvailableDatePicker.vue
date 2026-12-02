@@ -117,8 +117,8 @@ function selectDate(day) {
       class="grid h-full w-full min-w-0 content-center bg-transparent text-left outline-none"
       @click="open = !open"
     >
-      <span class="truncate text-xs font-semibold text-slate-500">{{ label }}</span>
-      <span class="truncate text-sm font-semibold text-slate-900">{{ selectedLabel }}</span>
+      <span class="truncate text-[10px] font-bold uppercase tracking-wide text-slate-400">{{ label }}</span>
+      <span class="truncate text-sm font-bold text-slate-900">{{ selectedLabel }}</span>
     </button>
 
     <div

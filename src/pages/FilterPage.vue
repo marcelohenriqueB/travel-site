@@ -1,12 +1,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, CalendarDays, MapPin, Search, Ship, UsersRound } from '@lucide/vue'
+import { ArrowLeft, Search, Ship } from '@lucide/vue'
 import AvailableDatePicker from '../components/AvailableDatePicker.vue'
 import TicketGrid from '../components/TicketGrid.vue'
 import { listPublicBoats, listPublicRoutes } from '../services/customerApi'
 import { cachePublicRoutes, cachePublicTickets, mapPublicRouteToTicket } from '../stores/publicRouteStore'
-import { tenantState } from '../stores/tenantStore'
+import { resolveTicketOperator, tenantState } from '../stores/tenantStore'
 import { formatDateBr, getTodayDateInputValue, normalizeApiCollection } from '../utils/formatters'
 import { getAvailableDatePrices, getAvailableDates } from '../utils/routeDiscovery'
 
@@ -40,6 +40,34 @@ const visibleTickets = computed(() => {
     return originMatches && destinationMatches
   })
 })
+
+// ---- Filtro por empresa (quando o site vende mais de uma conta)
+const empresaFiltro = ref('')
+
+function empresaDoTicket(ticket) {
+  const operador = resolveTicketOperator(ticket)
+  if (operador) return { uid: operador.uid, name: operador.name || '', logo: operador.logo || '' }
+  const client = tenantState.client
+  return { uid: client.uid || tenantState.clientUid, name: client.site_titulo || client.name || '', logo: client.logo || '' }
+}
+
+const empresasFiltro = computed(() => {
+  const mapa = new Map()
+  visibleTickets.value.forEach((ticket) => {
+    const empresa = empresaDoTicket(ticket)
+    if (!empresa.uid) return
+    const atual = mapa.get(empresa.uid) || { ...empresa, total: 0 }
+    atual.total += 1
+    mapa.set(empresa.uid, atual)
+  })
+  return [...mapa.values()]
+})
+
+const filteredTickets = computed(() => (
+  empresaFiltro.value
+    ? visibleTickets.value.filter((ticket) => empresaDoTicket(ticket).uid === empresaFiltro.value)
+    : visibleTickets.value
+))
 
 const discoveryRoutes = computed(() => routeCatalog.value?.length ? routeCatalog.value : routeResults.value ?? [])
 const originOptions = computed(() => getUniqueOptions(discoveryRoutes.value, 'origin'))
@@ -192,101 +220,82 @@ async function fetchRoutes() {
 </script>
 
 <template>
-  <main class="min-h-screen bg-slate-50">
-    <section class="bg-[var(--brand-secondary)] pb-32 pt-8 text-white">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-4 sm:px-6">
+  <main class="min-h-screen bg-slate-50 pb-16">
+    <section class="relative overflow-hidden bg-[var(--brand-secondary)] pb-28 pt-10 text-white">
+      <div class="absolute -right-24 -top-24 size-96 rounded-full bg-[var(--brand-primary)] opacity-20 blur-3xl"></div>
+      <div class="relative mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-5 px-4 sm:px-6">
         <div>
-          <RouterLink
-            class="inline-flex h-11 items-center gap-2 rounded-full border border-white/80 px-5 text-sm font-black text-white transition hover:bg-white/10"
-            to="/"
-          >
+          <RouterLink class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-white/70 transition hover:text-white" to="/">
             <ArrowLeft class="size-4" />
-            Voltar para pagina inicial
+            Página inicial
           </RouterLink>
-          <h1 class="mt-8 text-3xl font-black tracking-normal sm:text-4xl">Encontre sua passagem</h1>
-          <p class="mt-2 max-w-xl text-sm font-semibold text-white/75">
-            Escolha data, origem, destino ou embarcacao para ver somente as rotas disponiveis.
+          <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">Encontre sua passagem</h1>
+          <p class="mt-2 max-w-xl text-sm font-semibold text-white/75 sm:text-base">
+            Escolha a data, a origem e o destino para ver as viagens disponíveis.
           </p>
         </div>
-
-        <div class="hidden rounded-lg border border-white/15 bg-white/10 px-5 py-4 text-right shadow-lg shadow-sky-950/20 backdrop-blur md:block">
-          <p class="text-xs font-black uppercase text-white/60">Consulta publica</p>
-          <p class="mt-1 text-lg font-black">{{ apiSummary?.weekday || 'Rotas do dia' }}</p>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+          <span class="rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/15 backdrop-blur">{{ formatDateBr(apiSummary?.date || tripSearch.departureDate) }}</span>
+          <span class="rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/15 backdrop-blur">{{ filteredTickets.length }} viage{{ filteredTickets.length === 1 ? 'm' : 'ns' }}</span>
         </div>
       </div>
     </section>
 
-    <section class="-mt-24">
+    <section class="relative z-10 -mt-16">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="inline-flex overflow-hidden rounded-t-lg bg-white text-sm font-bold shadow-xl">
-          <button class="flex h-16 items-center gap-2 bg-white px-6 text-[var(--brand-primary)]">
-            <MapPin class="size-4" />
-            Origem e destino
-          </button>
-          <button class="flex h-16 items-center gap-2 border-l border-slate-200 px-6 text-slate-400">
-            <Ship class="size-4" />
-            Embarcações
-          </button>
-        </div>
-
-        <form class="rounded-b-lg rounded-tr-lg border border-[var(--brand-primary)] bg-white p-5 shadow-xl sm:p-6" @submit.prevent="submitSearch">
-          <div class="mb-4 flex w-max overflow-hidden rounded-lg border border-slate-300 bg-slate-100 text-sm font-bold">
+        <form class="rounded-2xl bg-white p-4 shadow-[0_20px_60px_-15px_rgba(8,20,34,.35)] ring-1 ring-black/5 sm:p-5" @submit.prevent="submitSearch">
+          <div class="mb-4 inline-flex rounded-full bg-slate-100 p-1 text-xs font-bold">
             <button
               type="button"
-              class="h-10 px-7"
-              :class="tripSearch.tripType === 'round_trip' ? 'bg-[var(--brand-primary)] text-white' : 'text-slate-500'"
-              @click="tripSearch.tripType = 'round_trip'"
-            >
-              Ida e volta
-            </button>
-            <button
-              type="button"
-              class="h-10 px-7"
-              :class="tripSearch.tripType === 'one_way' ? 'bg-[var(--brand-primary)] text-white' : 'text-slate-500'"
+              class="rounded-full px-5 py-2 transition"
+              :class="tripSearch.tripType === 'one_way' ? 'bg-white text-slate-900 shadow' : 'text-slate-500'"
               @click="tripSearch.tripType = 'one_way'"
             >
               Somente ida
             </button>
+            <button
+              type="button"
+              class="rounded-full px-5 py-2 transition"
+              :class="tripSearch.tripType === 'round_trip' ? 'bg-white text-slate-900 shadow' : 'text-slate-500'"
+              @click="tripSearch.tripType = 'round_trip'"
+            >
+              Ida e volta
+            </button>
           </div>
 
-          <div class="grid gap-4 lg:grid-cols-[1fr_1fr_1fr_0.85fr_auto]">
-            <label class="flex h-14 items-center gap-2 rounded-lg border border-slate-400 px-4 text-slate-500">
-              <MapPin class="size-5 text-[var(--brand-primary)]" />
-              <select v-model="tripSearch.origin" class="w-full bg-transparent font-semibold outline-none" @change="searchAfterFilterChange">
-                <option value="">Origem</option>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_.8fr_auto]">
+            <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Saindo de</span>
+              <select v-model="tripSearch.origin" class="-ml-1 w-full bg-transparent text-sm font-bold text-slate-900 outline-none" @change="searchAfterFilterChange">
+                <option value="">Qualquer origem</option>
                 <option v-for="origin in originOptions" :key="origin" :value="origin">{{ origin }}</option>
               </select>
             </label>
 
-            <label class="flex h-14 items-center gap-2 rounded-lg border border-slate-400 px-4 text-slate-700">
-              <MapPin class="size-5 text-[var(--brand-primary)]" />
-              <select v-model="tripSearch.destination" class="w-full bg-transparent font-semibold outline-none" @change="searchAfterFilterChange">
-                <option value="">Destino</option>
-                <option v-for="destination in destinationOptions" :key="destination" :value="destination">
-                  {{ destination }}
-                </option>
+            <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Indo para</span>
+              <select v-model="tripSearch.destination" class="-ml-1 w-full bg-transparent text-sm font-bold text-slate-900 outline-none" @change="searchAfterFilterChange">
+                <option value="">Qualquer destino</option>
+                <option v-for="destination in destinationOptions" :key="destination" :value="destination">{{ destination }}</option>
               </select>
             </label>
 
-            <label class="flex h-14 items-center gap-2 rounded-lg border border-slate-400 px-4 text-slate-500">
-              <CalendarDays class="size-5 text-[var(--brand-primary)]" />
-              <AvailableDatePicker v-model="tripSearch.departureDate" :available-dates="availableDates" :date-prices="availableDatePrices" @change="searchAfterFilterChange" />
-            </label>
+            <div class="relative h-[52px] rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <AvailableDatePicker v-model="tripSearch.departureDate" label="Data da ida" :available-dates="availableDates" :date-prices="availableDatePrices" @change="searchAfterFilterChange" />
+            </div>
 
-            <label class="flex h-14 items-center gap-2 rounded-lg border border-slate-400 px-4 text-slate-700">
-              <UsersRound class="size-5 text-[var(--brand-primary)]" />
-              <select v-model.number="tripSearch.passengers" class="w-full bg-transparent font-semibold outline-none" @change="searchAfterFilterChange">
-                <option :value="1">1 Passageiro</option>
-                <option :value="2">2 Passageiros</option>
-                <option :value="3">3 Passageiros</option>
+            <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Passageiros</span>
+              <select v-model.number="tripSearch.passengers" class="-ml-1 w-full bg-transparent text-sm font-bold text-slate-900 outline-none" @change="searchAfterFilterChange">
+                <option v-for="n in 5" :key="n" :value="n">{{ n }} passageiro{{ n === 1 ? '' : 's' }}</option>
               </select>
             </label>
 
             <button
-              class="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-7 text-sm font-black text-white transition hover:brightness-95 disabled:bg-slate-300"
+              class="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-7 text-sm font-extrabold text-white shadow-lg shadow-black/15 transition hover:brightness-95 disabled:opacity-60 sm:col-span-2 lg:col-span-1"
               :disabled="loadingRoutes"
             >
-              <Search class="size-5" />
+              <Search class="size-4" />
               {{ loadingRoutes ? 'Buscando...' : 'Buscar' }}
             </button>
           </div>
@@ -294,59 +303,73 @@ async function fetchRoutes() {
       </div>
     </section>
 
-    <section class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <aside class="lg:sticky lg:top-24 lg:self-start">
-        <div class="mb-5 flex items-center gap-6">
-          <h2 class="text-xl font-black text-slate-900">Filtre por:</h2>
-          <span class="h-5 w-px bg-slate-900"></span>
+    <section class="mx-auto grid max-w-6xl gap-8 px-4 pt-10 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside class="grid gap-5 lg:sticky lg:top-24 lg:self-start">
+        <div v-if="empresasFiltro.length > 1" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <p class="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Empresa</p>
+          <div class="mt-3 grid gap-1.5">
+            <button
+              type="button"
+              class="flex items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-bold transition"
+              :class="!empresaFiltro ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
+              @click="empresaFiltro = ''"
+            >
+              Todas
+              <span class="text-xs opacity-70">{{ visibleTickets.length }}</span>
+            </button>
+            <button
+              v-for="empresa in empresasFiltro"
+              :key="empresa.uid"
+              type="button"
+              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition"
+              :class="empresaFiltro === empresa.uid ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
+              @click="empresaFiltro = empresa.uid"
+            >
+              <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-5 shrink-0 rounded-full bg-white object-contain" />
+              <span v-else class="grid size-5 shrink-0 place-items-center rounded-full bg-sky-100 text-[10px] text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+              <span class="min-w-0 flex-1 truncate">{{ empresa.name }}</span>
+              <span class="text-xs opacity-70">{{ empresa.total }}</span>
+            </button>
+          </div>
         </div>
 
-        <div class="overflow-hidden rounded-lg border border-slate-100 bg-white shadow-lg shadow-slate-200/70">
-          <div class="bg-[var(--brand-secondary)] px-4 py-3 text-center text-base font-black text-white">
-            Embarcações
-          </div>
-          <div class="grid gap-3 p-4 text-base font-semibold text-slate-800">
-            <label class="flex items-center gap-2">
-              <input :checked="!tripSearch.embarcacaoId" type="checkbox" @change="selectBoat('')" />
+        <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <p class="text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-400">Embarcação</p>
+          <div class="mt-3 grid gap-1.5">
+            <button
+              type="button"
+              class="rounded-xl px-3 py-2 text-left text-sm font-bold transition"
+              :class="!tripSearch.embarcacaoId ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
+              @click="selectBoat('')"
+            >
               Todas
-            </label>
-            <label v-for="boat in boats" :key="boat.id" class="flex items-center gap-2">
-              <input
-                :checked="String(tripSearch.embarcacaoId) === String(boat.id)"
-                type="checkbox"
-                @change="selectBoat(boat.id)"
-              />
-              {{ boat.nome }}
-            </label>
-            <p v-if="loadingBoats" class="text-sm font-bold text-slate-400">Carregando...</p>
+            </button>
+            <button
+              v-for="boat in boats"
+              :key="boat.id"
+              type="button"
+              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold transition"
+              :class="String(tripSearch.embarcacaoId) === String(boat.id) ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'"
+              @click="selectBoat(boat.id)"
+            >
+              <Ship class="size-4 shrink-0 opacity-60" />
+              <span class="truncate">{{ boat.nome }}</span>
+            </button>
+            <p v-if="loadingBoats" class="px-3 text-sm font-bold text-slate-400">Carregando...</p>
           </div>
         </div>
       </aside>
 
       <div class="min-w-0">
-        <div class="mb-10 grid gap-4 sm:grid-cols-3">
-          <div class="rounded-lg border border-slate-100 bg-white p-4 shadow-sm">
-            <p class="text-xs font-black uppercase text-slate-400">Data</p>
-            <p class="mt-1 text-lg font-black text-sky-950">{{ formatDateBr(apiSummary?.date || tripSearch.departureDate) }}</p>
-          </div>
-          <div class="rounded-lg border border-slate-100 bg-white p-4 shadow-sm">
-            <p class="text-xs font-black uppercase text-slate-400">Rotas</p>
-            <p class="mt-1 text-lg font-black text-sky-950">{{ visibleTickets.length }}</p>
-          </div>
-          <div class="rounded-lg border border-slate-100 bg-white p-4 shadow-sm">
-            <p class="text-xs font-black uppercase text-slate-400">Embarcação</p>
-            <p class="mt-1 truncate text-lg font-black text-sky-950">{{ selectedBoat?.nome || 'Todas' }}</p>
-          </div>
-        </div>
-
-        <p v-if="routesError" class="mb-4 rounded bg-amber-50 p-4 text-sm font-bold text-amber-800">
-          Nao foi possivel carregar as rotas agora. Tente novamente em instantes.
+        <p v-if="routesError" class="mb-4 rounded-xl bg-amber-50 p-4 text-sm font-bold text-amber-800 ring-1 ring-amber-200">
+          Não foi possível carregar as viagens agora. Tente novamente em instantes.
         </p>
 
         <TicketGrid
-          title="Rotas disponiveis"
-          :tickets="visibleTickets"
-          :total-count="visibleTickets.length"
+          eyebrow="Resultado da busca"
+          :title="selectedBoat ? `Viagens · ${selectedBoat.nome}` : 'Viagens disponíveis'"
+          :tickets="filteredTickets"
+          :total-count="filteredTickets.length"
           :loading="loadingRoutes"
           embedded
         />

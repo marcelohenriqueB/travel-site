@@ -8,7 +8,7 @@ const route = useRoute()
 
 const isPrivacy = computed(() => route.name === 'privacy')
 const tenantName = computed(() => tenantState.client.site_titulo || tenantState.client.name || '')
-const title = computed(() => isPrivacy.value ? 'Politica de privacidade' : 'Termos de uso')
+const title = computed(() => isPrivacy.value ? 'Política de privacidade' : 'Termos de uso')
 const icon = computed(() => isPrivacy.value ? ShieldCheck : FileText)
 const defaultTerms = 'Ao finalizar a reserva, o cliente confirma que as informacoes fornecidas sao verdadeiras e aceita as regras de compra, embarque, remarcacao e cancelamento informadas pelo operador.'
 const defaultPrivacy = 'Os dados informados serao usados para identificar passageiros, processar a reserva, gerar cobranca e prestar atendimento relacionado a viagem.'

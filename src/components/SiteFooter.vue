@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { AtSign, Globe, MessageCircle, Music2, Send } from '@lucide/vue'
 import { tenantState } from '../stores/tenantStore'
 
-const tenantName = computed(() => tenantState.client.name || '')
+const tenantName = computed(() => tenantState.client.site_titulo || tenantState.client.name || '')
 const logoInitial = computed(() => tenantName.value.charAt(0).toUpperCase())
 const helpLink = computed(() => tenantState.client.site_link_ajuda || '')
 const paymentLabels = computed(() => {
@@ -66,8 +66,8 @@ const socialLinks = computed(() => [
         <ul class="mt-3 space-y-2 text-sm text-white/75">
           <li>Sobre nos</li>
           <li><RouterLink class="hover:text-white" :to="{ name: 'terms' }">Termos de uso</RouterLink></li>
-          <li><RouterLink class="hover:text-white" :to="{ name: 'privacy' }">Politica de privacidade</RouterLink></li>
-          <li v-if="tenantName">Conheca {{ tenantName }}</li>
+          <li><RouterLink class="hover:text-white" :to="{ name: 'privacy' }">Política de privacidade</RouterLink></li>
+          <li v-if="tenantName">Conheça {{ tenantName }}</li>
         </ul>
       </div>
 
@@ -75,8 +75,8 @@ const socialLinks = computed(() => [
         <h3 class="text-lg font-black">Ajuda</h3>
         <ul class="mt-3 space-y-2 text-sm text-white/75">
           <li>
-            <a v-if="helpLink" :href="helpLink" target="_blank" rel="noreferrer" class="hover:text-white">Duvidas frequentes</a>
-            <span v-else>Duvidas frequentes</span>
+            <a v-if="helpLink" :href="helpLink" target="_blank" rel="noreferrer" class="hover:text-white">Dúvidas frequentes</a>
+            <span v-else>Dúvidas frequentes</span>
           </li>
           <li>
             <a v-if="helpLink" :href="helpLink" target="_blank" rel="noreferrer" class="hover:text-white">Fale conosco</a>
@@ -94,7 +94,7 @@ const socialLinks = computed(() => [
     </div>
 
     <div class="bg-black/15 py-4 text-center text-sm text-white/75">
-      2026<span v-if="tenantName"> {{ tenantName }}</span> - Solucoes em mobilidade
+      © {{ new Date().getFullYear() }}<span v-if="tenantName"> {{ tenantName }}</span> · Soluções em mobilidade
     </div>
   </footer>
 </template>

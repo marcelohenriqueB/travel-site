@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useRouter } from 'vue-router'
-import { CalendarDays, MapPin, Search, Ship, UsersRound } from '@lucide/vue'
+import { ArrowRight, Search } from '@lucide/vue'
 import AdBanner from '../components/AdBanner.vue'
 import AvailableDatePicker from '../components/AvailableDatePicker.vue'
 import PublicBoatsSection from '../components/PublicBoatsSection.vue'
@@ -54,6 +54,7 @@ const empresasSite = computed(() => {
   })
 })
 const mostrarEmpresas = computed(() => empresasSite.value.length > 1)
+const totalRotasSite = computed(() => new Set(routeSource.value.map((ticket) => ticket.id)).size)
 const ticketsDaEmpresa = computed(() => (
   empresaSelecionada.value
     ? routeSource.value.filter((ticket) => getTicketEmpresaUid(ticket) === empresaSelecionada.value)
@@ -61,9 +62,9 @@ const ticketsDaEmpresa = computed(() => (
 ))
 const initialTickets = computed(() => sortRoutesByDemand(ticketsDaEmpresa.value).slice(0, 6))
 const tituloTickets = computed(() => {
-  if (!empresaSelecionada.value) return 'Rotas mais procuradas'
+  if (!empresaSelecionada.value) return mostrarEmpresas.value ? 'Viagens disponíveis' : 'Rotas mais procuradas'
   const empresa = empresasSite.value.find((item) => item.uid === empresaSelecionada.value)
-  return empresa ? `Viagens ${empresa.name}` : 'Rotas mais procuradas'
+  return empresa ? `Viagens ${empresa.name}` : 'Viagens disponíveis'
 })
 
 function getTicketEmpresaUid(ticket) {
@@ -96,7 +97,7 @@ const availableDatePrices = computed(() => getAvailableDatePrices(routeSource.va
 const homeHeroImage = computed(() => tenantState.client.banner_site || tenantState.client.capa || heroImage)
 const siteTitle = computed(() => tenantState.client.site_titulo || tenantState.client.name || '')
 const siteSubtitle = computed(() => tenantState.client.site_subtitulo || 'Viagens fluviais com reserva simples e segura')
-const siteDescription = computed(() => tenantState.client.site_descricao || 'Consulte rotas por data, embarcacao, origem e destino em uma pagina de busca completa.')
+const siteDescription = computed(() => tenantState.client.site_descricao || 'Consulte rotas por data, embarcação, origem e destino em uma página de busca completa.')
 
 onMounted(async () => {
   await loadBoats()
@@ -194,70 +195,53 @@ async function submitHomeSearch() {
 </script>
 
 <template>
-  <main>
+  <main class="pb-16">
     <AdBanner posicao="TOPO" variant="full" @loaded="(total) => (temAnuncioTopo = total > 0)" />
 
-    <section v-if="!temAnuncioTopo" class="relative overflow-hidden border-b-4 border-[var(--brand-primary)]">
+    <section v-if="!temAnuncioTopo" class="relative overflow-hidden">
       <div class="absolute inset-0 bg-cover bg-center" :style="{ backgroundImage: `url(${homeHeroImage})` }"></div>
-      <div class="absolute inset-0 bg-gradient-to-b from-sky-950/20 via-sky-950/25 to-sky-950/80"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/45 to-slate-950/10"></div>
 
-      <div class="relative z-10 mx-auto flex min-h-[560px] max-w-6xl flex-col justify-center px-4 py-16 text-white sm:px-6">
-        <p v-if="siteTitle" class="text-sm font-black uppercase tracking-wide text-sky-100">{{ siteTitle }}</p>
-        <h1 class="mt-2 max-w-3xl text-3xl font-black leading-tight sm:text-5xl">{{ siteSubtitle }}</h1>
-        <p class="mt-3 max-w-2xl text-lg font-bold text-white/90 sm:text-2xl">{{ siteDescription }}</p>
-
-        <div class="mt-8 flex flex-wrap gap-3">
-          <RouterLink
-            class="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-6 text-sm font-black text-white shadow-lg transition hover:brightness-95"
-            :to="{ name: 'filter', query: { data: today } }"
-          >
-            <Search class="size-4" />
-            Buscar passagens
-          </RouterLink>
-        </div>
+      <div class="relative z-10 mx-auto flex min-h-[440px] max-w-6xl flex-col justify-center px-4 pb-24 pt-14 text-white sm:px-6">
+        <p v-if="siteTitle" class="text-xs font-extrabold uppercase tracking-[.25em] text-white/80">{{ siteTitle }}</p>
+        <h1 class="mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">{{ siteSubtitle }}</h1>
+        <p class="mt-4 max-w-xl text-base font-semibold text-white/85 sm:text-lg">{{ siteDescription }}</p>
       </div>
     </section>
 
-    <section :class="temAnuncioTopo ? 'relative z-10 -mt-12 sm:-mt-16' : 'border-b border-slate-200 bg-white'">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6" :class="temAnuncioTopo ? 'pb-6' : 'py-6'">
-        <form class="rounded-lg border border-slate-200 bg-white p-4 shadow-xl shadow-slate-200/70" @submit.prevent="submitHomeSearch">
-          <div class="grid gap-3 lg:grid-cols-[1fr_1fr_1fr_0.8fr_auto]">
-            <label class="flex h-12 items-center gap-2 rounded border border-slate-300 px-3 text-slate-600">
-              <MapPin class="size-4 text-[var(--brand-primary)]" />
-              <select v-model="searchForm.origin" class="w-full bg-transparent text-sm font-semibold outline-none" @change="syncSearchDateWithAvailability">
-                <option value="">Origem</option>
+    <section class="relative z-10 -mt-12 sm:-mt-16">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <form class="rounded-2xl bg-white/95 p-4 shadow-[0_20px_60px_-15px_rgba(8,20,34,.35)] ring-1 ring-black/5 backdrop-blur" @submit.prevent="submitHomeSearch">
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_.8fr_auto]">
+            <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Saindo de</span>
+              <select v-model="searchForm.origin" class="-ml-1 w-full bg-transparent text-sm font-bold text-slate-900 outline-none" @change="syncSearchDateWithAvailability">
+                <option value="">Qualquer origem</option>
                 <option v-for="origin in originOptions" :key="origin" :value="origin">{{ origin }}</option>
               </select>
             </label>
 
-            <label class="flex h-12 items-center gap-2 rounded border border-slate-300 px-3 text-slate-600">
-              <MapPin class="size-4 text-[var(--brand-primary)]" />
-              <select v-model="searchForm.destination" class="w-full bg-transparent text-sm font-semibold outline-none" @change="syncSearchDateWithAvailability">
-                <option value="">Destino</option>
-                <option v-for="destination in destinationOptions" :key="destination" :value="destination">
-                  {{ destination }}
-                </option>
+            <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Indo para</span>
+              <select v-model="searchForm.destination" class="-ml-1 w-full bg-transparent text-sm font-bold text-slate-900 outline-none" @change="syncSearchDateWithAvailability">
+                <option value="">Qualquer destino</option>
+                <option v-for="destination in destinationOptions" :key="destination" :value="destination">{{ destination }}</option>
               </select>
             </label>
 
-            <label class="flex h-12 items-center gap-2 rounded border border-slate-300 px-3 text-slate-600">
-              <CalendarDays class="size-4 text-[var(--brand-primary)]" />
-              <AvailableDatePicker v-model="searchForm.departureDate" :available-dates="availableDates" :date-prices="availableDatePrices" />
-            </label>
+            <div class="relative h-[52px] rounded-xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <AvailableDatePicker v-model="searchForm.departureDate" label="Data da ida" :available-dates="availableDates" :date-prices="availableDatePrices" />
+            </div>
 
-            <label class="flex h-12 items-center gap-2 rounded border border-slate-300 px-3 text-slate-600">
-              <UsersRound class="size-4 text-[var(--brand-primary)]" />
-              <select v-model.number="searchForm.passengers" class="w-full bg-transparent text-sm font-semibold outline-none">
-                <option :value="1">1 Passageiro</option>
-                <option :value="2">2 Passageiros</option>
-                <option :value="3">3 Passageiros</option>
-                <option :value="4">4 Passageiros</option>
-                <option :value="5">5 Passageiros</option>
+            <label class="rounded-xl bg-slate-50 px-4 py-2 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[var(--brand-primary)]">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-400">Passageiros</span>
+              <select v-model.number="searchForm.passengers" class="-ml-1 w-full bg-transparent text-sm font-bold text-slate-900 outline-none">
+                <option v-for="n in 5" :key="n" :value="n">{{ n }} passageiro{{ n === 1 ? '' : 's' }}</option>
               </select>
             </label>
 
             <button
-              class="inline-flex h-12 items-center justify-center gap-2 rounded bg-[var(--brand-primary)] px-6 text-sm font-black uppercase text-white transition hover:brightness-95"
+              class="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-7 text-sm font-extrabold text-white shadow-lg shadow-black/15 transition hover:brightness-95 sm:col-span-2 lg:col-span-1"
               type="submit"
             >
               <Search class="size-4" />
@@ -265,46 +249,136 @@ async function submitHomeSearch() {
             </button>
           </div>
 
-          <div class="mt-3 grid gap-3 md:grid-cols-[1fr_auto]">
-            <label class="flex h-12 items-center gap-2 rounded border border-slate-300 px-3 text-slate-600">
-              <Ship class="size-4 text-[var(--brand-primary)]" />
-              <select v-model="searchForm.embarcacaoId" class="w-full bg-transparent text-sm font-semibold outline-none" @change="syncSearchDateWithAvailability">
-                <option value="">Todas as embarcacoes</option>
-                <option v-for="boat in boats" :key="boat.id" :value="boat.id">{{ boat.nome }}</option>
-              </select>
-            </label>
-
-            <RouterLink class="inline-flex h-12 items-center justify-center rounded border border-slate-300 px-5 text-sm font-black text-sky-950" :to="{ name: 'filter', query: { data: searchForm.departureDate || today } }">
-              Busca avancada
+          <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs font-bold">
+            <template v-if="mostrarEmpresas">
+              <span class="mr-1 text-slate-400">Empresa</span>
+              <button
+                type="button"
+                class="rounded-full px-3.5 py-1.5 transition"
+                :class="!empresaSelecionada ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="selecionarEmpresa('')"
+              >
+                Todas
+              </button>
+              <button
+                v-for="empresa in empresasSite"
+                :key="`chip-${empresa.uid}`"
+                type="button"
+                class="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition"
+                :class="empresaSelecionada === empresa.uid ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
+                @click="selecionarEmpresa(empresa.uid, true)"
+              >
+                <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-4 rounded-full object-contain" />
+                <span v-else class="grid size-4 place-items-center rounded-full bg-sky-100 text-[9px] text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+                {{ empresa.name }}
+              </button>
+            </template>
+            <select
+              v-if="boats.length"
+              v-model="searchForm.embarcacaoId"
+              class="ml-auto rounded-full bg-white px-3 py-1.5 font-bold text-slate-700 outline-none ring-1 ring-slate-200"
+              aria-label="Embarcação"
+              @change="syncSearchDateWithAvailability"
+            >
+              <option value="">Todas as embarcações</option>
+              <option v-for="boat in boats" :key="boat.id" :value="boat.id">{{ boat.nome }}</option>
+            </select>
+            <RouterLink
+              class="rounded-full px-3 py-1.5 text-slate-500 transition hover:text-slate-900"
+              :class="boats.length ? '' : 'ml-auto'"
+              :to="{ name: 'filter', query: { data: searchForm.departureDate || today } }"
+            >
+              Busca avançada →
             </RouterLink>
-          </div>
-
-          <div v-if="mostrarEmpresas" class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs font-bold">
-            <span class="mr-1 text-slate-400">Empresa</span>
-            <button
-              type="button"
-              class="rounded-full px-3.5 py-1.5 transition"
-              :class="!empresaSelecionada ? 'bg-sky-950 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
-              @click="selecionarEmpresa('')"
-            >
-              Todas
-            </button>
-            <button
-              v-for="empresa in empresasSite"
-              :key="`chip-${empresa.uid}`"
-              type="button"
-              class="flex items-center gap-1.5 rounded-full px-3 py-1.5 transition"
-              :class="empresaSelecionada === empresa.uid ? 'bg-sky-950 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
-              @click="selecionarEmpresa(empresa.uid)"
-            >
-              <img v-if="empresa.logo" :src="empresa.logo" :alt="empresa.name" class="size-4 rounded-full object-contain" />
-              <span v-else class="grid size-4 place-items-center rounded-full bg-sky-100 text-[9px] text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
-              {{ empresa.name }}
-            </button>
           </div>
         </form>
       </div>
     </section>
+
+    <section v-if="mostrarEmpresas" id="empresas" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+      <p class="text-xs font-extrabold uppercase tracking-[.2em] text-[var(--brand-primary)]">Empresas parceiras</p>
+      <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Escolha com quem viajar</h2>
+      <div class="mt-6 grid gap-6 md:grid-cols-2">
+        <article
+          v-for="empresa in empresasSite"
+          :key="`empresa-${empresa.uid}`"
+          class="group relative overflow-hidden rounded-3xl bg-white p-6 shadow-sm ring-1 transition hover:shadow-xl"
+          :class="empresaSelecionada === empresa.uid ? 'ring-2 ring-[var(--brand-primary)]' : 'ring-slate-200'"
+        >
+          <div class="absolute -right-10 -top-10 size-40 rounded-full bg-[var(--brand-primary)] opacity-10 transition group-hover:scale-110"></div>
+          <div class="relative flex items-center gap-4">
+            <img v-if="empresa.logo" :src="empresa.logo" :alt="empresa.name" class="size-16 shrink-0 rounded-2xl bg-slate-50 object-contain p-1.5 ring-1 ring-slate-100" />
+            <span v-else class="grid size-16 shrink-0 place-items-center rounded-2xl bg-[var(--brand-primary)] text-2xl font-extrabold text-white shadow-lg">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+            <div class="min-w-0">
+              <p class="truncate text-xl font-extrabold text-slate-900">{{ empresa.name }}</p>
+              <p class="text-sm font-semibold text-slate-500">{{ empresa.total }} rota{{ empresa.total === 1 ? '' : 's' }} disponíve{{ empresa.total === 1 ? 'l' : 'is' }}</p>
+            </div>
+          </div>
+          <div class="relative mt-6 flex items-end justify-between gap-3">
+            <p v-if="empresa.menorPreco" class="text-xs font-bold text-slate-400">
+              a partir de<br />
+              <span class="text-3xl font-extrabold tracking-tight text-slate-900">{{ formatarPreco(empresa.menorPreco) }}</span>
+            </p>
+            <span v-else></span>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-slate-700"
+              @click="selecionarEmpresa(empresa.uid, true)"
+            >
+              Ver viagens
+              <ArrowRight class="size-4" />
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="pt-16">
+      <AdBanner posicao="MEIO" variant="contained" />
+    </div>
+
+    <div id="viagens" class="scroll-mt-20">
+      <TicketGrid
+        eyebrow="Próximas saídas"
+        :title="tituloTickets"
+        :tickets="initialTickets"
+        :total-count="initialTickets.length"
+        :loading="loadingRoutes"
+      >
+        <template v-if="mostrarEmpresas" #actions>
+          <div class="flex max-w-full overflow-x-auto rounded-full bg-white p-1 text-xs font-bold shadow-sm ring-1 ring-slate-200">
+            <button
+              type="button"
+              class="shrink-0 rounded-full px-4 py-2 transition"
+              :class="!empresaSelecionada ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+              @click="selecionarEmpresa('')"
+            >
+              Todas · {{ totalRotasSite }}
+            </button>
+            <button
+              v-for="empresa in empresasSite"
+              :key="`aba-${empresa.uid}`"
+              type="button"
+              class="shrink-0 rounded-full px-4 py-2 transition"
+              :class="empresaSelecionada === empresa.uid ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+              @click="selecionarEmpresa(empresa.uid)"
+            >
+              {{ empresa.name }} · {{ empresa.total }}
+            </button>
+          </div>
+        </template>
+      </TicketGrid>
+
+      <div class="mx-auto -mt-4 flex max-w-6xl justify-center px-4 sm:px-6">
+        <RouterLink
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-extrabold text-slate-800 ring-1 ring-slate-300 transition hover:bg-white hover:ring-slate-400"
+          :to="{ name: 'filter', query: { data: searchForm.departureDate || today } }"
+        >
+          Ver todas as viagens
+          <ArrowRight class="size-4" />
+        </RouterLink>
+      </div>
+    </div>
 
     <PublicBoatsSection
       :boats="boats"
@@ -312,64 +386,5 @@ async function submitHomeSearch() {
       link-mode
       :base-query="{ data: today }"
     />
-
-    <section v-if="mostrarEmpresas" class="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
-      <p class="text-xs font-black uppercase tracking-widest text-[var(--brand-primary)]">Empresas parceiras</p>
-      <h2 class="mt-1 text-2xl font-black text-sky-950">Escolha com quem viajar</h2>
-      <div class="mt-6 grid gap-5 md:grid-cols-2">
-        <article
-          v-for="empresa in empresasSite"
-          :key="`empresa-${empresa.uid}`"
-          class="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 transition"
-          :class="empresaSelecionada === empresa.uid ? 'ring-2 ring-[var(--brand-primary)]' : 'ring-slate-200'"
-        >
-          <div class="flex items-center gap-4">
-            <img v-if="empresa.logo" :src="empresa.logo" :alt="empresa.name" class="size-14 shrink-0 rounded-2xl bg-slate-50 object-contain p-1" />
-            <span v-else class="grid size-14 shrink-0 place-items-center rounded-2xl bg-sky-100 text-2xl font-black text-sky-900">{{ empresa.name.charAt(0).toUpperCase() }}</span>
-            <div class="min-w-0">
-              <p class="truncate text-lg font-black text-sky-950">{{ empresa.name }}</p>
-              <p class="text-sm font-semibold text-slate-500">{{ empresa.total }} rota{{ empresa.total === 1 ? '' : 's' }} disponíve{{ empresa.total === 1 ? 'l' : 'is' }}</p>
-            </div>
-          </div>
-          <div class="mt-5 flex items-end justify-between gap-3">
-            <p v-if="empresa.menorPreco" class="text-xs font-bold text-slate-400">
-              a partir de<br />
-              <span class="text-2xl font-black text-sky-950">{{ formatarPreco(empresa.menorPreco) }}</span>
-            </p>
-            <span v-else></span>
-            <button
-              type="button"
-              class="rounded-xl bg-sky-950 px-4 py-2.5 text-xs font-black text-white transition hover:brightness-110"
-              @click="selecionarEmpresa(empresa.uid, true)"
-            >
-              Ver viagens →
-            </button>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <div class="pt-12">
-      <AdBanner posicao="MEIO" variant="contained" />
-    </div>
-
-    <div id="viagens" class="scroll-mt-20">
-      <TicketGrid
-        :title="tituloTickets"
-        :tickets="initialTickets"
-        :total-count="initialTickets.length"
-        :loading="loadingRoutes"
-      />
-    </div>
-
-    <section class="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-      <RouterLink
-        class="inline-flex h-12 items-center justify-center gap-2 rounded bg-[var(--brand-primary)] px-6 text-sm font-black uppercase text-white transition hover:brightness-95"
-        :to="{ name: 'filter', query: { data: searchForm.departureDate || today } }"
-      >
-        <Ship class="size-4" />
-        Ver todas as rotas e filtros
-      </RouterLink>
-    </section>
   </main>
 </template>
