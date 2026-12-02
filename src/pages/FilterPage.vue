@@ -48,7 +48,7 @@ function empresaDoTicket(ticket) {
   const operador = resolveTicketOperator(ticket)
   if (operador) return { uid: operador.uid, name: operador.name || '', logo: operador.logo || '' }
   const client = tenantState.client
-  return { uid: client.uid || tenantState.clientUid, name: client.site_titulo || client.name || '', logo: client.logo || '' }
+  return { uid: client.uid || tenantState.clientUid, name: client.name || client.site_titulo || '', logo: client.logo || '' }
 }
 
 const empresasFiltro = computed(() => {

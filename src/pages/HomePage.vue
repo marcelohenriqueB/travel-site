@@ -2,10 +2,9 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useRouter } from 'vue-router'
-import { ArrowRight, Search } from '@lucide/vue'
+import { ArrowRight, LayoutGrid, Search } from '@lucide/vue'
 import AdBanner from '../components/AdBanner.vue'
 import AvailableDatePicker from '../components/AvailableDatePicker.vue'
-import PublicBoatsSection from '../components/PublicBoatsSection.vue'
 import TicketGrid from '../components/TicketGrid.vue'
 import heroImage from '../assets/hero-amazonia.jpg'
 import { listPublicBoats, listPublicRoutes } from '../services/customerApi'
@@ -40,7 +39,7 @@ const empresasSite = computed(() => {
   const client = tenantState.client
   const parceiras = Array.isArray(client.operadores) ? client.operadores : []
   const proprias = !parceiras.length || client.vende_proprios_dados
-    ? [{ uid: client.uid || tenantState.clientUid, name: client.site_titulo || client.name || 'Nossas viagens', logo: client.logo || '' }]
+    ? [{ uid: client.uid || tenantState.clientUid, name: client.name || client.site_titulo || 'Nossas viagens', logo: client.logo || '' }]
     : []
 
   return [...proprias, ...parceiras].map((empresa) => {
@@ -347,24 +346,40 @@ async function submitHomeSearch() {
         :loading="loadingRoutes"
       >
         <template v-if="mostrarEmpresas" #actions>
-          <div class="flex max-w-full overflow-x-auto rounded-full bg-white p-1 text-xs font-bold shadow-sm ring-1 ring-slate-200">
+          <span></span>
+        </template>
+        <template v-if="mostrarEmpresas" #filters>
+          <div class="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
             <button
               type="button"
-              class="shrink-0 rounded-full px-4 py-2 transition"
-              :class="!empresaSelecionada ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+              class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
+              :class="!empresaSelecionada ? 'bg-slate-900 text-white shadow-lg' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
               @click="selecionarEmpresa('')"
             >
-              Todas · {{ totalRotasSite }}
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl" :class="!empresaSelecionada ? 'bg-white/15' : 'bg-slate-100'">
+                <LayoutGrid class="size-5" />
+              </span>
+              <span>
+                <span class="block text-sm font-extrabold">Todas as empresas</span>
+                <span class="block text-xs font-semibold opacity-70">{{ totalRotasSite }} rota{{ totalRotasSite === 1 ? '' : 's' }}</span>
+              </span>
             </button>
             <button
               v-for="empresa in empresasSite"
-              :key="`aba-${empresa.uid}`"
+              :key="`filtro-${empresa.uid}`"
               type="button"
-              class="shrink-0 rounded-full px-4 py-2 transition"
-              :class="empresaSelecionada === empresa.uid ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+              class="flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition"
+              :class="empresaSelecionada === empresa.uid ? 'bg-slate-900 text-white shadow-lg' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300'"
               @click="selecionarEmpresa(empresa.uid)"
             >
-              {{ empresa.name }} · {{ empresa.total }}
+              <img v-if="empresa.logo" :src="empresa.logo" alt="" class="size-10 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-slate-100" />
+              <span v-else class="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--brand-primary)] text-sm font-extrabold text-white">{{ empresa.name.charAt(0).toUpperCase() }}</span>
+              <span class="min-w-0">
+                <span class="block max-w-52 truncate text-sm font-extrabold">{{ empresa.name }}</span>
+                <span class="block text-xs font-semibold opacity-70">
+                  {{ empresa.total }} rota{{ empresa.total === 1 ? '' : 's' }}<template v-if="empresa.menorPreco"> · a partir de {{ formatarPreco(empresa.menorPreco) }}</template>
+                </span>
+              </span>
             </button>
           </div>
         </template>
@@ -381,11 +396,5 @@ async function submitHomeSearch() {
       </div>
     </div>
 
-    <PublicBoatsSection
-      :boats="boats"
-      :loading="loadingBoats"
-      link-mode
-      :base-query="{ data: today }"
-    />
   </main>
 </template>
